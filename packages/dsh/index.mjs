@@ -6,12 +6,12 @@
  * - project-main session lifecycle + dispatch
  * - role-scoped workbench tools
  */
-import { createRpcHandler } from './rpc.mjs?workbench=2026-12-01T10'
-import { createWorkbenchHost } from './host-service.mjs?workbench=2026-12-01T10'
-import { createOrchestrator } from './orchestration.mjs?workbench=2026-12-01T10'
-import { registerWorkbenchTools } from './tools.mjs?workbench=2026-12-01T10'
-import { createPoolScheduler } from './pool-scheduler.mjs?workbench=2026-12-01T10'
-import { createResourceMonitor } from './resource-monitor.mjs?workbench=2026-12-01T10'
+import { createRpcHandler } from './rpc.mjs?workbench=2026-12-01T11'
+import { createWorkbenchHost } from './host-service.mjs?workbench=2026-12-01T11'
+import { createOrchestrator } from './orchestration.mjs?workbench=2026-12-01T11'
+import { registerWorkbenchTools } from './tools.mjs?workbench=2026-12-01T11'
+import { createPoolScheduler } from './pool-scheduler.mjs?workbench=2026-12-01T11'
+import { createResourceMonitor } from './resource-monitor.mjs?workbench=2026-12-01T11'
 
 const RPC_PATH = '/api/project-workbench'
 

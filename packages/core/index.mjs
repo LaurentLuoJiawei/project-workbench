@@ -44,3 +44,4 @@ export {
   buildPortfolioDigest,
   buildProjectDigest,
 } from './digest.mjs'
+export { AUDIT_VERSION, auditCard } from './audit.mjs'

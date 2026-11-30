@@ -18,7 +18,7 @@ Updated: 2026-12-01 (Phase 0 start)
   (`state.get`, project/card create, claim/report/accept/reject/return/cancel),
   and a minimal board UI (project tabs, four columns, create project/card,
   accept/reject, simulated claim/report, pause/resume). 5 RPC tests added.
-- [x] `npm test`: **53/53 passing** (7 protocol + 33 core + 6 RPC + 3 orchestration + 1 tool helper + 3 scheduler/monitor = 53).
+- [x] `npm test`: **58/58 passing** (7 protocol + 37 core + 7 RPC + 3 orchestration + 1 tool helper + 3 scheduler/monitor = 58).
 - [x] Agent presets registered and active: `preset-creation-steward`,
   `preset-creation-project-main`, `preset-creation-worker`.
 - [x] `workbench_ping` tool registered and called successfully
@@ -36,8 +36,13 @@ Updated: 2026-12-01 (Phase 0 start)
 - [x] Pool scheduler auto-wake verified: a todo card caused a project main to be
   created and prompted on plugin activation, without a manual dispatch.
 - [x] `resources.get` and `digest.get` RPCs implemented and tested.
-- [ ] Native `subagent` completion with the fixed worker preset (the second live
-  main was still running at the end of the record).
+- [x] Supervisor audit core + `audit.get` RPC: read-only checklist, owner remains
+  final acceptor.
+- [x] Claim reliability: pool returns 1-based `index`; `workbench_claim` accepts
+  `index` and Host-generates `dispatchId`. Index claim verified live with dispatch
+  `d_9e5a408e-4700-4346-9011-5f91c2f412a2`.
+- [ ] Native `subagent` completion with the fixed worker preset (the latest live
+  main was still working at the end of the record).
 - [x] Live dispatch through a real project-main Session: created, Team on,
   preset mounted, brief prompted, `workbench_pool` + `workbench_claim` called,
   card moved to in_progress with a dispatch and claim. See `docs/LIVE-SPIKE.md`.

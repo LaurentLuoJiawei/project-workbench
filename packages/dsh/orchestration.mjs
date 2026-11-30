@@ -7,6 +7,7 @@
  */
 import { randomUUID } from 'node:crypto'
 import { WorkbenchError, invariant } from '../core/errors.mjs'
+import { eligibleCards, sortByPriority } from '../core/pool.mjs'
 
 export const PRESET = {
   steward: 'creation-steward',
@@ -47,7 +48,7 @@ function briefFor({ project, card }) {
     '',
     '请按以下顺序工作：',
     '1. 调用 workbench_pool 查看本项目待办池和已有 run。',
-    '2. 如果卡片还在待办，调用 workbench_claim 领取；如果已经由你领取，直接继续，不要重复 claim。',
+    '2. 如果卡片还在待办，调用 workbench_claim，优先传 index（例如 {"index":1}），也可以传 cardId；dispatchId 由工具返回，不要自己编。如果已经由你领取，直接继续，不要重复 claim。',
     '3. 用原生 subagent 把工作派给 worker（或复用本项目的空闲 worker）。',
     '4. 完成后调用 workbench_report_done，带上 dispatchId、证据和简短说明。',
     '5. 不要接受验收；只有 owner 能验收。遇到需要用户决策的问题，先报告，不要自行扩大范围。',
@@ -204,7 +205,7 @@ export function createOrchestrator(options) {
         cwd: project.cwd ?? project.repo,
         acceptance: project.acceptance,
       },
-      todo: cards.filter(card => card.status === 'todo').map(pick),
+      todo: sortByPriority(eligibleCards(cards)).map((card, index) => ({ ...pick(card), index: index + 1 })),
       inProgress: cards.filter(card => card.status === 'in_progress').map(pick),
       review: cards.filter(card => card.status === 'review').map(pick),
       activeDispatches: snapshot.dispatches.filter(dispatch =>

@@ -6,6 +6,7 @@
  * schemas are declared here, so the model sees only the tools for its role.
  */
 import { WorkbenchError } from '../core/errors.mjs'
+import { randomUUID } from 'node:crypto'
 import { defineWorkbenchTool } from './tool-helper.mjs'
 
 function requireAgent(exec) {
@@ -49,21 +50,36 @@ export function registerWorkbenchTools(ctx, { orchestrator, getService }) {
 
     register(defineWorkbenchTool({
       name: 'workbench_claim',
-      description: 'Atomically claim one todo card for this project main and return the dispatchId. Call workbench_pool first.',
+      description: 'Atomically claim one todo card for this project main and return the Host-generated dispatchId. Call workbench_pool first; prefer the 1-based index.',
       parameters: {
         type: 'object',
         additionalProperties: false,
         properties: {
-          cardId: { type: 'string', description: 'Card id from workbench_pool.' },
-          dispatchId: { type: 'string', description: 'Optional caller-minted dispatch id.' },
+          index: { type: 'number', description: '1-based todo item index from workbench_pool (recommended).' },
+          cardId: { type: 'string', description: 'Card id from workbench_pool; use index when possible.' },
         },
-        required: ['cardId'],
       },
-      execute: async (args, exec) => orchestrator.claimForAgent(
-        requireAgent(exec),
-        args.cardId,
-        args.dispatchId,
-      ),
+      execute: async (args, exec) => {
+        const agent = requireAgent(exec)
+        let cardId = args.cardId
+        if (!cardId && Number.isSafeInteger(args.index)) {
+          const pool = await orchestrator.poolForAgent(agent)
+          const selected = pool.todo[args.index - 1]
+          if (!selected) {
+            throw new WorkbenchError('workbench/invalid-input', `no todo item at index ${args.index}`, {
+              index: args.index,
+              todoCount: pool.todo.length,
+            })
+          }
+          cardId = selected.id
+        }
+        if (!cardId) {
+          throw new WorkbenchError('workbench/invalid-input', 'pass index or cardId')
+        }
+        const dispatchId = `d_${randomUUID()}`
+        const card = await orchestrator.claimForAgent(agent, cardId, dispatchId)
+        return { card, dispatchId }
+      },
     }), { when: projectMainOnly })
 
     register(defineWorkbenchTool({

@@ -5,6 +5,7 @@
  * error mapping can be unit tested with a real WorkbenchService.
  */
 import { WorkbenchError, toFailure } from '../core/errors.mjs'
+import { auditCard } from '../core/audit.mjs'
 import { buildPortfolioDigest, buildProjectDigest } from '../core/digest.mjs'
 
 const OWNER = { role: 'owner', id: 'owner' }
@@ -155,6 +156,11 @@ export function createRpcHandler(options) {
             includeMuted: payload.includeMuted === true,
           }),
         }
+      }
+      case 'audit.get': {
+        const target = service.getCard(payload.cardId)
+        const project = service.getProject(target.projectId)
+        return { ok: true, value: auditCard({ card: target, project }) }
       }
       case 'resources.get':
         return { ok: true, value: options.getResources?.() ?? { level: 'unknown' } }

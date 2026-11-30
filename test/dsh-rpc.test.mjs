@@ -151,6 +151,21 @@ test('digest.get and resources.get are exposed over RPC', async t => {
   assert.equal(resources.result.value.decision.level, 'ok')
 })
 
+test('audit.get returns a read-only supervisor checklist', async t => {
+  const { handler } = await setup(t)
+  await call(handler, 'project.create', {
+    project: { id: 'p1', name: 'P1', kind: 'agent', adapter: 'dsh', visibility: 'normal', repo: '/tmp/p1' },
+  })
+  const created = await call(handler, 'card.create', {
+    projectId: 'p1', title: 'Card', requirement: 'Do it',
+  })
+  const audit = await call(handler, 'audit.get', { cardId: created.result.value.id })
+  assert.equal(audit.result.ok, true)
+  assert.equal(audit.result.value.supervisor, 'read-only')
+  assert.equal(audit.result.value.cardId, created.result.value.id)
+  assert.equal(audit.result.value.verdict, 'fail')
+})
+
 test('card.dispatch delegates to the orchestrator and reports adapter absence', async t => {
   const calls = []
   const { handler } = await setup(t, {

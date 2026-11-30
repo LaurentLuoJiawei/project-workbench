@@ -112,3 +112,24 @@ Provider activation checks:
 At the end of this record the second card was still `todo` and the main was in
 turn 1; the scheduler/Codex tool wiring was verified, but the native-subagent
 completion was not. The running main must be left alone until it settles.
+
+
+## Third live run: index claim + scheduler + Codex tools (2026-12-01)
+
+The second live project main read the pool correctly but mistyped the long card
+id and invented a dispatch id, so `workbench_claim` failed twice ("card not
+found"). The pool API was changed to return a 1-based `index` and
+`workbench_claim` now accepts `index` (or `cardId`) and generates the
+`dispatchId` on the Host. The project main was reset and the bundle reloaded.
+
+On reload the pool scheduler again created a project main
+(`fdf9f18c-071c-4d9a-9ca3-bde5b6a09fc0`) and prompted it. The new main:
+
+- called `workbench_pool` and got indexes,
+- claimed with the index, producing Host dispatch
+  `d_9e5a408e-4700-4346-9011-5f91c2f412a2`,
+- used `bash`/`glob` to inspect `docs/research/tech-radar`.
+
+The card moved to `in_progress`; this verifies the index-claim path. The main
+also had `codex_astra/sol/luna/terra` and native `subagent` available.
+At the end of this record it was still working; no second report was accepted.
