@@ -25,7 +25,7 @@ Phase 0 scaffold:
 - [x] Agent presets (`creation-steward` / `-project-main` / `-worker`) and project-main dispatch/tools
 - [x] Core + RPC tests: 34 passing
 - [x] Host pool scheduler + resource monitor + digest RPC
-- [x] four Codex provider rows (Astra/Sol/Luna/Terra)
+- [x] four Codex provider rows (Astra/Sol/Luna/Terra) active and exposed as `codex_*` tools
 - [x] initial commit
 - [ ] GitHub remote created/pushed (requires `gh auth login`)
 

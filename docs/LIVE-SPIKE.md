@@ -84,3 +84,31 @@ Resume uses the same `setup` so a cold project main is recomposed.
 - Wire Pool Scheduler, Resource Governor, digest and supervisor to the Host/UI.
 - Replace the global `workbench_dev` tool with a proper owner/steward path before
   production; it is registered for the spike only.
+
+
+## Second live run: pool scheduler + Codex tool wiring (2026-12-01)
+
+After the first pilot completed to `done`, a second card
+(`c_c0069e85-9d9b-4e0a-9c84-6e8abd6bd558`) was seeded and left in `todo`.
+The bundle was reinstalled to apply the worker-preset and Codex-provider rows.
+On install, the **Host pool scheduler** ran its startup tick, found the eligible
+todo card, created project main `fa27dd7f-e0f7-4391-b5d8-1fefcc560e1b`, and
+sent the dispatch brief without a manual dispatch call. This verifies the
+event/timer wake path.
+
+The new project main's request header contained:
+
+- `codex_astra`, `codex_sol`, `codex_luna`, `codex_terra`
+- `subagent` (native, with the fixed `creation-worker` preset)
+- `workbench_pool`, `workbench_claim`, `workbench_report_done`
+- the full fs/bash/team tool set.
+
+Provider activation checks:
+
+- `include:workbench-codex-astra/sol/luna/terra` are all `active`.
+- The Codex provider config field is `providerName` (not `name`).
+- External `tool-subagent` rows require `maxDepth: provider-managed`.
+
+At the end of this record the second card was still `todo` and the main was in
+turn 1; the scheduler/Codex tool wiring was verified, but the native-subagent
+completion was not. The running main must be left alone until it settles.

@@ -31,8 +31,13 @@ Updated: 2026-12-01 (Phase 0 start)
 - [x] Host pool scheduler, resource monitor and `digest.get`/`resources.get` RPC
   added and unit tested.
 - [x] Four Codex provider rows (`workbench-astra/sol/luna/terra`) and corresponding
-  `tool-subagent` tools added to the project-main preset. They are applied on the
-  next bundle reinstall.
+  `tool-subagent` tools added to the project-main preset; all rows active.
+  `providerName` and `maxDepth: provider-managed` were required config fields.
+- [x] Pool scheduler auto-wake verified: a todo card caused a project main to be
+  created and prompted on plugin activation, without a manual dispatch.
+- [x] `resources.get` and `digest.get` RPCs implemented and tested.
+- [ ] Native `subagent` completion with the fixed worker preset (the second live
+  main was still running at the end of the record).
 - [x] Live dispatch through a real project-main Session: created, Team on,
   preset mounted, brief prompted, `workbench_pool` + `workbench_claim` called,
   card moved to in_progress with a dispatch and claim. See `docs/LIVE-SPIKE.md`.

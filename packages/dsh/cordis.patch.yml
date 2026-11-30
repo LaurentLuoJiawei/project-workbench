@@ -7,7 +7,7 @@
     - id: workbench-codex-astra
       name: '@deepseek-ai/dsh-subagent-codex'
       config:
-        name: workbench-astra
+        providerName: workbench-astra
         model: gpt-6.2-astra
         permissionMode: never
         env:
@@ -15,7 +15,7 @@
     - id: workbench-codex-sol
       name: '@deepseek-ai/dsh-subagent-codex'
       config:
-        name: workbench-sol
+        providerName: workbench-sol
         model: gpt-6.2-sol
         permissionMode: never
         env:
@@ -23,7 +23,7 @@
     - id: workbench-codex-luna
       name: '@deepseek-ai/dsh-subagent-codex'
       config:
-        name: workbench-luna
+        providerName: workbench-luna
         model: gpt-5.6-luna
         permissionMode: never
         env:
@@ -31,7 +31,7 @@
     - id: workbench-codex-terra
       name: '@deepseek-ai/dsh-subagent-codex'
       config:
-        name: workbench-terra
+        providerName: workbench-terra
         model: gpt-6.1-terra
         permissionMode: never
         env:
@@ -151,21 +151,25 @@
             config:
               provider: workbench-astra
               toolName: codex_astra
+              maxDepth: provider-managed
           - id: tool-subagent-codex-sol
             name: '@deepseek-ai/dsh-tool-subagent'
             config:
               provider: workbench-sol
               toolName: codex_sol
+              maxDepth: provider-managed
           - id: tool-subagent-codex-luna
             name: '@deepseek-ai/dsh-tool-subagent'
             config:
               provider: workbench-luna
               toolName: codex_luna
+              maxDepth: provider-managed
           - id: tool-subagent-codex-terra
             name: '@deepseek-ai/dsh-tool-subagent'
             config:
               provider: workbench-terra
               toolName: codex_terra
+              maxDepth: provider-managed
           - id: tool-web
             name: '@deepseek-ai/dsh-tool-web'
             config:
