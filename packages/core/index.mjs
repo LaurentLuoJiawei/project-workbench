@@ -25,3 +25,22 @@ export {
 } from './lifecycle.mjs'
 export { JsonStore, initialState } from './store.mjs'
 export { WorkbenchService } from './service.mjs'
+export {
+  DEFAULT_MAX_ACTIVE_RUNS,
+  DEFAULT_POLL_INTERVAL_MS,
+  activeRunCount,
+  availableSlots,
+  eligibleCards,
+  poolSignature,
+  shouldWakePool,
+  sortByPriority,
+} from './pool.mjs'
+export {
+  DEFAULT_RESOURCE_THRESHOLDS,
+  evaluateResources,
+} from './resource.mjs'
+export {
+  DIGEST_VERSION,
+  buildPortfolioDigest,
+  buildProjectDigest,
+} from './digest.mjs'

@@ -7,9 +7,9 @@
  * - role-scoped workbench tools
  */
 import { createRpcHandler } from './rpc.mjs'
-import { createWorkbenchHost } from './host-service.mjs?workbench=2026-12-01T08'
-import { createOrchestrator } from './orchestration.mjs?workbench=2026-12-01T08'
-import { registerWorkbenchTools } from './tools.mjs?workbench=2026-12-01T08'
+import { createWorkbenchHost } from './host-service.mjs?workbench=2026-12-01T09'
+import { createOrchestrator } from './orchestration.mjs?workbench=2026-12-01T09'
+import { registerWorkbenchTools } from './tools.mjs?workbench=2026-12-01T09'
 
 const RPC_PATH = '/api/project-workbench'
 

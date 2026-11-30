@@ -18,7 +18,7 @@ Updated: 2026-12-01 (Phase 0 start)
   (`state.get`, project/card create, claim/report/accept/reject/return/cancel),
   and a minimal board UI (project tabs, four columns, create project/card,
   accept/reject, simulated claim/report, pause/resume). 5 RPC tests added.
-- [x] `npm test`: **35/35 passing** (7 protocol + 19 core + 5 RPC + 3 orchestration + 1 tool helper).
+- [x] `npm test`: **49/49 passing** (7 protocol + 33 core + 5 RPC + 3 orchestration + 1 tool helper).
 - [x] Agent presets registered and active: `preset-creation-steward`,
   `preset-creation-project-main`, `preset-creation-worker`.
 - [x] `workbench_ping` tool registered and called successfully
@@ -34,8 +34,11 @@ Updated: 2026-12-01 (Phase 0 start)
 - [x] Project main delegated after native `subagent` failed on a worker-preset
   `tool-todo` config error; it fell back to `subagent_codex` (`radar-reviewer`).
   Worker preset `allowParallelInProgress` fixed in the patch.
-- [ ] Live completion: project main calls `workbench_report_done` after the worker
-  returns and the card reaches review; owner acceptance.
+- [x] Live completion: project main fell back to `subagent_codex`, waited for
+  `radar-reviewer`, called `workbench_report_done`, card reached `review` with
+  three evidence entries, then owner acceptance moved it to `done`.
+- [x] Live deliverable: `docs/research/tech-radar/review-说明-20261123T184455000.md`
+  was produced in the 创作工作台 checkout (untracked there).
 - [ ] Replace the temporary global `workbench_dev` tool with the owner/steward
   path before production.
 - [x] Codex model verification script run and result recorded.

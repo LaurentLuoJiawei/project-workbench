@@ -21,11 +21,22 @@ feature.
 5. The main inspected `docs/research/tech-radar/...`, then tried native `subagent`
    and hit a worker-preset config error:
    `tool-todo ... allowParallelInProgress missing required value`.
-   It fell back to `subagent_codex` (external one-shot) and started
-   `radar-reviewer`; at the end of this record it was in `wait_agent` waiting for
-   that worker. Final `workbench_report_done` was not yet recorded.
-6. The worker preset config was fixed in `cordis.patch.yml`
-   (`tool-todo.config.allowParallelInProgress: true`) for the next reload.
+   It fell back to `subagent_codex` (external one-shot), started
+   `radar-reviewer`, waited for it, and then called `workbench_report_done`.
+6. The card moved to `review` with three evidence entries; the project main
+   reported the current tech-radar round (`20261123T184455000`), recommended
+   topic `cmhc-early-layers`, three evidence links, and six coverage gaps.
+7. Owner acceptance was exercised through the dev tool
+   (`workbench_dev action=accept`); the card became `done`, attention cleared,
+   dispatch status `accepted`, project work `done: 1`.
+8. The project main/worker wrote the review deliverable:
+   `docs/research/tech-radar/review-说明-20261123T184455000.md` in the
+   **创作工作台** checkout (6.8 KB). It is a real side effect of the pilot and is
+   currently untracked there; the workbench repo was not modified.
+9. The worker preset config was fixed in `cordis.patch.yml`
+   (`tool-todo.config.allowParallelInProgress: true`). A plain plugin toggle does
+   not reload bundle patch rows; reinstall the bundle (or restart DSH) to apply
+   it before retrying native `subagent`.
 
 ## Key discovery: presets are not automatic
 
@@ -67,8 +78,9 @@ Resume uses the same `setup` so a cold project main is recomposed.
 
 ## Next
 
-- Observe the project main call `workbench_report_done` after the Codex worker
-  returns (or after native `subagent` is retried with the fixed worker preset).
-- Verify the review card and owner acceptance via the panel.
+- Reinstall the bundle to apply the worker preset fix, then retry native
+  `subagent` on a new card.
+- Remove the `workbench_dev` tool from production paths.
+- Wire Pool Scheduler, Resource Governor, digest and supervisor to the Host/UI.
 - Replace the global `workbench_dev` tool with a proper owner/steward path before
   production; it is registered for the spike only.

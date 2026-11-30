@@ -180,11 +180,13 @@ export function reportCard(card, input) {
   invariant(card.currentDispatchId === input.dispatchId, 'workbench/dispatch-mismatch',
     'dispatch does not own this card', { cardId: card.id, dispatchId: input.dispatchId })
   const evidence = [...(card.evidence ?? []), ...(input.evidence ?? [])]
+  const carried = (card.attention ?? []).filter(item =>
+    item.kind !== 'blocked' && item.kind !== 'stalled' && item.kind !== 'paused' && item.kind !== 'needs_human')
   return nextCard(card, {
     status: 'review',
     claim: null,
     evidence,
-    attention: withAttention(card.attention, attentionEntry('review', input.note ?? 'ready for acceptance', input.now, 'project-main')),
+    attention: withAttention(carried, attentionEntry('review', input.note ?? 'ready for acceptance', input.now, 'project-main')),
   }, input.now)
 }
 
@@ -206,7 +208,7 @@ export function acceptCard(card, input) {
   return nextCard(card, {
     status: 'done',
     claim: null,
-    attention: withoutAttention(card.attention, 'review'),
+    attention: [],
     acceptanceRecord: {
       decision: 'accepted',
       by: input.actor,
@@ -239,7 +241,7 @@ export function rejectCard(card, input) {
     claim: null,
     currentDispatchId: null,
     returnCount: card.returnCount + 1,
-    attention: withoutAttention(card.attention, 'review'),
+    attention: [],
     acceptanceRecord: {
       decision: 'rejected',
       by: input.actor,

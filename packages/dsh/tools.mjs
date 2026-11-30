@@ -100,7 +100,7 @@ export function registerWorkbenchTools(ctx, { orchestrator, getService }) {
         type: 'object',
         additionalProperties: false,
         properties: {
-          action: { type: 'string', enum: ['seed', 'dispatch', 'snapshot', 'main', 'reset'] },
+          action: { type: 'string', enum: ['seed', 'dispatch', 'snapshot', 'main', 'reset', 'accept', 'reject'] },
           cardId: { type: 'string' },
           projectId: { type: 'string' },
         },
@@ -190,6 +190,13 @@ export function registerWorkbenchTools(ctx, { orchestrator, getService }) {
         }
         if (args.action === 'reset') {
           return orchestrator.resetProjectMain(args.projectId ?? 'tech-radar')
+        }
+        if (args.action === 'accept' || args.action === 'reject') {
+          if (!args.cardId) throw new WorkbenchError('workbench/invalid-input', 'cardId is required')
+          const actor = { role: 'owner', id: 'dev' }
+          return args.action === 'accept'
+            ? core.acceptCard(args.cardId, { actor, note: 'live spike acceptance' })
+            : core.rejectCard(args.cardId, { actor, note: 'live spike rejection' })
         }
         throw new WorkbenchError('workbench/invalid-input', `unknown dev action: ${args.action}`)
       },

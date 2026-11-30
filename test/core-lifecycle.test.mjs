@@ -84,6 +84,19 @@ test('only the owner can accept, and only from review', () => {
   assert.equal(done.acceptanceRecord.by, 'owner')
 })
 
+test('report clears stale return attention; accept clears all attention', () => {
+  const claimed = makeCard({
+    status: 'in_progress',
+    currentDispatchId: 'd1',
+    overlays: ['blocked'],
+    attention: [{ kind: 'blocked', reason: 'reset', since: NOW, source: 'host' }],
+  })
+  const reported = reportCard(claimed, { dispatchId: 'd1', evidence: [], note: 'ready', now: NOW })
+  assert.deepEqual(reported.attention.map(item => item.kind), ['review'])
+  const accepted = acceptCard(reported, { actor: 'owner', note: 'ok', now: NOW })
+  assert.deepEqual(accepted.attention, [])
+})
+
 test('reject requires a note and returns to todo', () => {
   const review = makeCard({ status: 'review', currentDispatchId: 'd1', version: 3 })
   assert.throws(() => rejectCard(review, { actor: 'owner', note: ' ', now: NOW }), error => {

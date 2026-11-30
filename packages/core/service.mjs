@@ -20,7 +20,7 @@ import {
   reportCard,
   returnCard,
   topAttention,
-} from './lifecycle.mjs'
+} from './lifecycle.mjs?workbench=2026-12-01T09'
 import { JsonStore } from './store.mjs'
 
 const DEFAULT_MAX_ACTIVE_RUNS = 4
