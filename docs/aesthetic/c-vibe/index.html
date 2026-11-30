@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>执行记录 · 热点追踪工作台 · 方向 C</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111718; --surface: #182022; --raised: #202b2d; --ink: #edf1eb;
+      --muted: #a1b1af; --line: #344245; --aqua: #8cdac7; --ochre: #f0c578; --red: #f4ac9e;
+      font: 15px/1.55 "IBM Plex Sans", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); }
+    a { color: var(--aqua); text-underline-offset: 4px; }
+    :focus-visible { outline: 3px solid var(--ochre); outline-offset: 3px; }
+    :target { scroll-margin-block: 18px; }
+    [hidden] { display: none !important; }
+    .skip { position: absolute; left: 1rem; top: -5rem; background: var(--surface); z-index: 2; padding: .5rem; }
+    .skip:focus { top: .5rem; }
+    .mono, time, code, .run-id, .file { font-family: "IBM Plex Mono", "SFMono-Regular", Consolas, ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .top { min-height: 54px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px clamp(16px,3vw,52px); }
+    .brand { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 650; }
+    .mark { width: 30px; height: 30px; color: var(--aqua); }
+    .top nav { display: flex; gap: 16px; font-size: 12px; }
+    .wrap { max-width: 1640px; margin: auto; padding: clamp(18px,3vw,48px); }
+    .heading { border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 12px; padding-bottom: 20px; }
+    .crumb { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+    h1 { font-size: clamp(30px,3.4vw,47px); line-height: 1.1; letter-spacing: -.045em; margin: 0; }
+    .snapshot { font-size: 12px; color: var(--muted); }
+    .snapshot time { color: var(--ink); margin-left: 8px; }
+    .inspector { display: grid; grid-template-columns: minmax(180px, .83fr) minmax(0,3.7fr); gap: clamp(15px,2vw,32px); margin-top: 22px; align-items: start; }
+    .run-list { padding: 4px 0; }
+    .run-list h2 { font-size: 14px; margin: 0 0 16px; }
+    .count { padding: 0 5px; margin-left: 5px; color: var(--muted); font-size: 12px; }
+    .run-link { display: block; text-decoration: none; color: var(--ink); border-top: 1px solid var(--line); padding: 12px 10px; }
+    .run-link:last-child { border-bottom: 1px solid var(--line); }
+    .run-link:hover { background: var(--surface); }
+    .run-link[aria-current="true"] { background: #1d302e; box-shadow: inset 3px 0 var(--aqua); }
+    .id-line { display: flex; justify-content: space-between; gap: 4px; align-items: center; }
+    .run-id { font-size: 12px; font-weight: 600; color: var(--aqua); }
+    .run-link time { color: var(--muted); font-size: 11px; }
+    .run-name { display: block; font-size: 13px; font-weight: 600; margin: 6px 0 3px; }
+    .run-link small, .type, .minor { color: var(--muted); font-size: 12px; }
+    .record { min-width: 0; margin-bottom: 28px; }
+    .record-head { border: 1px solid var(--line); border-top: 2px solid var(--aqua); background: var(--surface); padding: clamp(15px,2vw,25px); border-radius: 5px; }
+    .record.failed .record-head { border-top-color: var(--red); }
+    .line { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
+    .signal { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--aqua); }
+    .signal::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .failed .signal { color: var(--red); }
+    .record h2 { font-size: clamp(22px,2.2vw,34px); letter-spacing: -.035em; line-height: 1.3; margin: 12px 0 8px; }
+    .record-head a, .refs a { font-size: 13px; }
+    .metrics { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; border-top: 1px solid var(--line); margin: 19px 0 0; padding-top: 14px; }
+    dt { color: var(--muted); font-size: 12px; }
+    dd { margin: 0; }
+    .metrics dd { font: 600 clamp(16px,1.6vw,24px)/1.45 "IBM Plex Mono", ui-monospace, monospace; }
+    .columns { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(210px,1fr); gap: 14px; margin-top: 14px; align-items: start; }
+    .pane, .refs { border: 1px solid var(--line); border-radius: 5px; min-width: 0; }
+    .panel-head { padding: 11px 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; border-bottom: 1px solid var(--line); }
+    h3 { font-size: 14px; margin: 0; letter-spacing: .01em; }
+    .panel-head span { font: 11px ui-monospace, monospace; color: var(--muted); }
+    .trace { list-style: none; margin: 16px 14px; padding: 0; }
+    .trace li { display: grid; grid-template-columns: 14px minmax(0,1fr); column-gap: 8px; }
+    .trace li::before { content: ""; grid-column: 1; display: block; width: 6px; height: 6px; margin: 5px 0 0 2px; border: 2px solid var(--aqua); border-radius: 100%; }
+    .trace li:not(:last-child)::after { content: ""; grid-column: 1; grid-row: span 1; background: var(--line); width: 1px; margin-left: 6px; margin-top: -1px; min-height: 8px; }
+    .trace li div { grid-column: 2; grid-row: span 2; padding-bottom: 17px; }
+    .trace li:last-child div { padding-bottom: 0; }
+    .trace time { color: var(--muted); display: block; font-size: 11px; }
+    .trace b { font-size: 13px; }
+    .trace p, .refs p, details p { margin: 3px 0 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+    .failed .trace li:last-child::before { border-color: var(--red); }
+    .refs { background: var(--surface); }
+    .refs > div, .refs details { padding: 12px 14px; }
+    .refs > div + div, .refs details { border-top: 1px solid var(--line); }
+    .refs h4 { font-size: 14px; margin: 5px 0; }
+    .refs .card-state { color: var(--ochre); font-size: 12px; }
+    .file { font-size: 12px; color: var(--ink); overflow-wrap: anywhere; }
+    details summary { font-size: 13px; cursor: pointer; }
+    .source { margin-top: 9px; }
+    @media (max-width: 1120px) { .columns { grid-template-columns: 1fr; } .inspector { grid-template-columns: 210px minmax(0,1fr); } }
+    @media (max-width: 690px) {
+      .inspector { grid-template-columns: 1fr; }
+      .run-link { padding: 8px; }
+      .run-list h2 { margin-bottom: 6px; }
+      .run-name { margin: 1px 0; }
+      .top { flex-wrap: wrap; }
+    }
+    @media (max-width: 385px) { .metrics { grid-template-columns: repeat(2,1fr); } .wrap { padding: 14px; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">跳至执行记录</a>
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="7" stroke="currentColor"/><path d="m7 11 5 5-5 5m9-1h9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Project Workbench
+    </div>
+    <nav aria-label="比较原型"><a href="../a-compact/index.html">A 紧凑看板</a><a href="../b-plane/index.html">B 项目工作区</a></nav>
+  </header>
+  <main class="wrap" id="main" tabindex="-1">
+    <div class="heading">
+      <div><p class="crumb">热点追踪工作台 / 方向 C · Vibe Kanban 风参考</p><h1>执行记录</h1></div>
+      <span class="snapshot">本地示例快照<time datetime="2026-12-01T10:42:15+08:00">12.01 / 10:42:15</time></span>
+    </div>
+    <div class="inspector">
+      <nav class="run-list" aria-label="选择执行记录">
+        <h2>本轮执行样例 <span class="count">3</span></h2>
+        <a class="run-link" href="#run-18b" aria-current="true"><span class="id-line"><span class="run-id">R-18B</span><time datetime="10:32">10:32</time></span><span class="run-name">核验今日主推题的证据链</span><small>DSH 会话 · 已回报</small></a>
+        <a class="run-link" href="#run-21a"><span class="id-line"><span class="run-id">R-21A</span><time datetime="10:16">10:16</time></span><span class="run-name">补录芯片发布会的一手来源</span><small>DSH 会话 · 已回报阻塞</small></a>
+        <a class="run-link" href="#run-20a"><span class="id-line"><span class="run-id">R-20A</span><time datetime="10:38">10:38</time></span><span class="run-name">重放离线日报样本</span><small>Codex 单次 · 运行中</small></a>
+      </nav>
+      <div class="records">
+        <article class="record" id="run-18b" aria-labelledby="title-18b" tabindex="-1">
+          <header class="record-head">
+            <div class="line"><span class="run-id">R-18B</span><span class="signal">已回报</span><span class="type">DSH · 可续会话</span></div>
+            <h2 id="title-18b">核验今日主推题的证据链</h2>
+            <div class="line"><a href="#card-18">查看关联卡片 T-18 ↓</a><span class="minor">D-18 · 第 2 次委派 · 核验员</span></div>
+            <dl class="metrics"><div><dt>本次用时</dt><dd>01:58</dd></div><div><dt>卡片已记 tokens</dt><dd>6,420</dd></div><div><dt>卡片已记费用</dt><dd>USD 0.03</dd></div></dl>
+          </header>
+          <div class="columns">
+            <section class="pane" aria-labelledby="trace-18b">
+              <header class="panel-head"><h3 id="trace-18b">会话时间线</h3><span>10:30–10:32</span></header>
+              <ol class="trace">
+                <li><div><time datetime="10:30:02">10:30:02</time><b>项目主委派核验任务</b><p>认领 T-18，将 TT-18 委派给本项目的核验员。</p></div></li>
+                <li><div><time datetime="10:30:04">10:30:04</time><b>会话恢复执行</b><p><code>radar-verify-01</code> 接续上次记录，用 <code>deepseek-flash</code> 复核主推题和来源摘录。</p></div></li>
+                <li><div><time datetime="10:31:45">10:31:45</time><b>登记本轮材料</b><p>归集日报、原始发布记录和回放日志，保留引用段落与对应运行。</p></div></li>
+                <li><div><time datetime="10:32:00">10:32:00</time><b>核验员回报结果</b><p>项目主提交待验收。人工 Review 记录仍待用户补齐。</p></div></li>
+              </ol>
+            </section>
+            <section class="refs" id="card-18" tabindex="-1" aria-labelledby="card-title-18">
+              <header class="panel-head"><h3 id="card-title-18">关联卡片与证据</h3><span>T-18</span></header>
+              <div><span class="card-state">待验收</span><h4>核验今日主推题的证据链</h4><p>Supervisor 审查 3 项通过、1 项待补证，最终决定由用户作出。</p></div>
+              <details open><summary>三份交付材料</summary>
+                <p class="source"><span class="file">report.json</span> · 主推题、两分钟解释与覆盖缺口。</p>
+                <p><span class="file">source-01</span> · 一手发布记录及引用段落。</p>
+                <p><span class="file">replay.log</span> · 同一输入两次结果一致，缺采回放通过。</p>
+              </details>
+              <details><summary>审查摘录 · 人工 Review 待补证</summary><p><code>daily-review</code> 要求人工 Review。<span class="file">report.json</span> 已备齐材料，尚缺用户核阅记录。该项为 <code>need-evidence</code>。</p></details>
+            </section>
+          </div>
+        </article>
+        <article class="record failed" id="run-21a" aria-labelledby="title-21a" tabindex="-1">
+          <header class="record-head">
+            <div class="line"><span class="run-id">R-21A</span><span class="signal">已回报阻塞</span><span class="type">DSH · 可续会话</span></div>
+            <h2 id="title-21a">补录芯片发布会的一手来源</h2>
+            <div class="line"><a href="#card-21">查看关联卡片 T-21 ↓</a><span class="minor">D-21 · 第 1 次委派 · 已退回项目主</span></div>
+            <dl class="metrics"><div><dt>本次用时</dt><dd>00:40</dd></div><div><dt>卡片已记 tokens</dt><dd>1,204</dd></div><div><dt>卡片已记费用</dt><dd>未回报</dd></div></dl>
+          </header>
+          <div class="columns">
+            <section class="pane" aria-labelledby="trace-21a">
+              <header class="panel-head"><h3 id="trace-21a">会话时间线</h3><span>10:15–10:16</span></header>
+              <ol class="trace">
+                <li><div><time datetime="10:15:20">10:15:20</time><b>项目主委派来源核查</b><p>将 TT-21 交给 <code>radar-source-01</code>，用 <code>deepseek-flash</code> 查对官方发布页。</p></div></li>
+                <li><div><time datetime="10:15:52">10:15:52</time><b>定位来源缺口</b><p>官方发布页只有节录，当前快照缺原始逐字稿。</p></div></li>
+                <li><div><time datetime="10:16:00">10:16:00</time><b>回报取材失败</b><p>项目主登记缺口清单，卡片带阻塞徽标退回待办池。</p></div></li>
+              </ol>
+            </section>
+            <section class="refs" id="card-21" tabindex="-1" aria-labelledby="card-title-21">
+              <header class="panel-head"><h3 id="card-title-21">关联卡片与证据</h3><span>T-21</span></header>
+              <div><span class="card-state">待办 · blocked</span><h4>补录芯片发布会的一手来源</h4><p>已退回 1 次，目前由项目主跟进，等待原始材料。</p></div>
+              <details open><summary>缺口清单</summary><p class="source">示例发布页提供节录。技术主张所需的逐字引文仍待补入，项目主取得材料后可决定是否发起新的尝试。</p></details>
+            </section>
+          </div>
+        </article>
+        <article class="record" id="run-20a" aria-labelledby="title-20a" tabindex="-1">
+          <header class="record-head">
+            <div class="line"><span class="run-id">R-20A</span><span class="signal">运行中</span><span class="type">Codex · one-shot</span></div>
+            <h2 id="title-20a">重放离线日报样本</h2>
+            <div class="line"><a href="#card-20">查看关联卡片 T-20 ↓</a><span class="minor">D-20 · 第 1 次委派 · gpt-6.1-sol</span></div>
+            <dl class="metrics"><div><dt>截至快照用时</dt><dd>06:30</dd></div><div><dt>卡片已记 tokens</dt><dd>2,916</dd></div><div><dt>卡片已记费用</dt><dd>未回报</dd></div></dl>
+          </header>
+          <div class="columns">
+            <section class="pane" aria-labelledby="trace-20a">
+              <header class="panel-head"><h3 id="trace-20a">单次执行时间线</h3><span>10:35 起</span></header>
+              <ol class="trace">
+                <li><div><time datetime="10:35:45">10:35:45</time><b>项目主委派一次回放</b><p>由项目主维护 TT-20，<code>exec-20A</code> 单次运行 <code>gpt-6.1-sol</code>。</p></div></li>
+                <li><div><time datetime="10:38:00">10:38:00</time><b>载入缺采样本</b><p>最近一条执行进度显示已开始离线重渲染，等待校验摘要。</p></div></li>
+              </ol>
+            </section>
+            <section class="refs" id="card-20" tabindex="-1" aria-labelledby="card-title-20">
+              <header class="panel-head"><h3 id="card-title-20">关联卡片与证据</h3><span>T-20</span></header>
+              <div><span class="card-state">进行中</span><h4>重放离线日报样本</h4><p>等待运行结果。项目主将在收到结果后登记到 TT-20。</p></div>
+              <details open><summary>回放记录 · 当前进度</summary><p class="source">已载入缺采样本，正在复查本地渲染结果。最终输出摘要待回报。</p></details>
+            </section>
+          </div>
+        </article>
+      </div>
+    </div>
+  </main>
+  <script>
+    const records = [...document.querySelectorAll('.record')];
+    const links = [...document.querySelectorAll('.run-link')];
+
+    function showLocation() {
+      const target = document.getElementById(location.hash.slice(1));
+      const record = location.hash
+        ? target?.closest('.record') || records.find(item => !item.hidden) || records[0]
+        : records[0];
+      for (const item of records) item.hidden = item !== record;
+      for (const link of links) {
+        if (link.hash === '#' + record.id) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      }
+      if (target && record.contains(target)) target.scrollIntoView({ block: 'nearest' });
+    }
+
+    showLocation();
+    window.addEventListener('hashchange', showLocation);
+  </script>
+</body>
+</html>

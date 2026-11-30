@@ -1,48 +1,62 @@
-# Aesthetic directions (Phase 0 draft)
+# 工作台界面定稿 · Phase 0
 
-Astra (Codex `gpt-6.2-astra`) will expand this into a full interaction spec and
-HTML/CSS prototypes. This draft records the three directions and the current
-recommendation.
+**推荐 A，紧凑的 dsh-kanban 骨架 + Vibe Kanban 卡片密度。** 从热点追踪的 T-18 开始比较三个方向。A 在看板旁给出待验收卡的证据，B 能筛出所有待用户验收的工作，C 展开该卡第 2 次执行的记录。[三个离线原型](aesthetic/README.md)
 
-## A — Compact dsh-kanban skeleton + Vibe Kanban card density (recommended)
+| 候选 | 第一眼看到什么 | 采纳的设计 | 取舍 |
+| --- | --- | --- | --- |
+| [A · 紧凑看板](aesthetic/a-compact/index.html) | 项目 tabs、四列卡片、当前卡的详情 | 沿用 DSH 面板层级、主题语义和看板操作习惯。卡面放执行者、最新动作和需要处理的原因 | 符合每天巡检多个项目的路径。密度过高时，保留标题和注意事项，把运行明细收进抽屉 |
+| [B · Plane 风工作项](aesthetic/b-plane/index.html) | 项目侧栏、按字段对齐的工作项 | 借鉴筛选条件的可见性、紧凑行、固定字段次序。长清单便于纵向比较 | 侧栏会与 DSH 自身导航争夺宽度。保存视图、批量编辑、周期和模块只作后续交互参考 |
+| [C · Vibe Kanban 风运行视图](aesthetic/c-vibe/index.html) | 选中的 run、session 与事件/产物 | 借鉴执行时间线、会话标识、证据与原卡互链，放进 A 的详情层 | 一张卡可有多次 attempt，先展示运行容易混淆“执行结束”和“用户验收”。适合排查异常 |
 
-- Keep the proven DSH slot layout, theme tokens, drag behavior, and the compact
-  three/four-column board from `dsh-kanban`.
-- Borrow Vibe Kanban’s card information density: status, assignee/agent, model,
-  token/cost, last activity, attention badges, session link.
-- Project tabs across the top; a project header with lifecycle, main-agent status,
-  capacity, and digest button.
-- Lowest implementation risk; best theme consistency; fits the “workbench” rather
-  than “enterprise PM” feel.
+A 利用现有 DSH 壳层和项目主的工作方式，一次选择项目即可同时查看待办、执行、审查和交付。A 是 v1 产品实现依据。B、C 到独立静态样稿为止，生产端维护一个看板。Phase 1 交付单卡和用户验收，Phase 2 接入调度、worker 名册与资源面板，Phase 3 接入独立审查和定时日报。[架构规格](SPEC.md) · [实施计划](PLAN.md)
 
-## B — Plane-like project workspace
+## A · 从项目到一张卡
 
-- Formal project sidebar, work-item table, cycles/modules vocabulary, denser
-  property editing.
-- More “PM tool” look; heavier components, more layout work, more distance from
-  DSH’s existing visual language.
-- Good reference for project filtering, saved views, and bulk actions.
+```text
+项目 tabs         热点追踪工作台  |  创作工作台  |  可行性调研 …
+项目头            项目名 / 生命周期 / 可见性       生成日报 · 日报历史
+                  项目主 + 模型   活跃 run / 容量   资源   最近同步
+工作区            待办 | 进行中 | 待验收 | 已完成     选中卡的抽屉
+                  每列计数、选中卡有描边              需求 / attempt / 证据
+                  supervisor 报告  ·  日报摘要         管家指令台
+```
 
-## C — Vibe Kanban agent-run centric
+**项目选择。** 从 DSH 侧栏进入工作台后，顶部 tabs 使用项目显示名，长名截断时保留完整可访问名称。当前项有文字、选中线和选中语义。切换以 `project.id` 重取数据，同时清理上一个项目的选卡、详情和待发送指令。允许同路径下的两个项目有相同卡号。默认视图隐藏 `masked` 项目，用户可从项目选择器显式打开。`muted` 显示“已静默”，同时抑制唤醒和日报收录。
 
-- Cards emphasize runs, sessions, review states, and agent activity; a run panel
-  is a first-class surface.
-- Strong for debugging multi-agent work; busier than needed for a daily progress
-  dashboard.
-- Good reference for run/session presentation and review affordances.
+**项目头。** 首行放名称、生命周期（例如“活跃”）和可见性。次行给出项目主的会话状态、实际模型路由、活跃 run 数 / `maxActiveRuns`（默认 4）和资源摘要。无主会话的手工项目标“手动维护”，用“添加卡片、补证据、提交验收”代替委派入口。右侧“生成日报”旁可打开历史，显示上次生成时间。看板单独标最后一次成功同步的时间，Host 按事件更新，UI 每 5 秒读取。超时保留已有卡并显示“同步延迟”。
 
-## Recommendation
+**四列。** 顺序固定为待办 `todo`、进行中 `in_progress`、待验收 `review`、已完成 `done`。列头为状态标记、文字和当前可见张数。保留 DSH 的选中、拖动反馈。生产端仅允许合法流转，拖向“待验收”须满足提交条件，“已完成”只接受用户验收动作。提供等价按钮。被阻塞、停滞、暂停、取消回流、需人工的卡回到待办，标明上次原因、退回次数和可执行的下一步。用户选择归档的取消卡保留历史、退出活动看板。
 
-**A.** Reuse the DSH-native skeleton, add Vibe Kanban’s card density and run links,
-and keep Plane/Vibe Kanban patterns as references rather than production code.
-B and C are kept as prototypes/reference under `docs/aesthetic/`.
+**卡面信息优先级**
 
-## Deliverables
+| 从上到下 | 直接可见 | 展开查看 |
+| --- | --- | --- |
+| 识别 | 短卡号、需求标题、必要的优先级 | 完整描述、项目验收条件 |
+| 注意事项 | 最需要处理的徽标，如“受阻 · 缺一手来源”“需人工 · 已退回 3 次” | 原因、历次 attempt、谁能解除 |
+| 执行 | 承办人或 worker、模型简称、最近一次动作/时间 | 完整模型路由、所属主会话、可追溯的 session/run |
+| 用量与证据 | 有记录时显示简短 token/费用或证据数 | 已记录的精确用量、单位、来源、缺失项及证据明细 |
 
-- `docs/aesthetic/a-compact/` — recommended prototype (HTML/CSS).
-- `docs/aesthetic/b-plane/` — reference prototype.
-- `docs/aesthetic/c-vibe/` — reference prototype.
-- `docs/aesthetic/README.md` — screenshots, rationale, and decisions.
+卡片允许标题换行。窄列先收起用量明细和冗长标识，保留状态、注意事项和最近动作。缺数标“未上报”，只对有记录的值显示 0 或金额。运行链接带可访问名称，如“查看 T-12 的第 2 次执行”。以 `planning` 或 `error` 补充当前事实时只在附注/徽标出现，仍归入上述四列。
 
-Image generation is not required for these; HTML/CSS/SVG is the native format.
-Optional hero/detail images follow `docs/IMAGE_ASSETS.md`.
+## A · 决定、审查与指令
+
+**卡片抽屉。** 桌面点选卡后在同屏右栏展示。标题保留项目/卡号、当前列和完整需求。第一段回答“等谁做什么”，第二段给验收条件和证据，再按需展开 `Dispatch/Attempt → TeamTask（如有）→ Run/Activation`、worker/session、最近活动和消耗。DSH worker 的 roster / 会话可以跨本项目的 attempt 复用。Codex 条目标“一次性”，保留本次执行记录。每次退回记录原因和新旧 attempt 的关系。证据失效时显示缺哪份材料，保留历史关联。
+
+**Supervisor 面板。** 进入待验收后，先列出本卡适用的项目标准和通用质量门，再逐条展示 `criterion → evidence → reasoning → pass / fail / need-evidence`。例如“主推题有一手依据”链接本次引用记录，解释该记录能支撑哪条主张。缺本地复现记录就显示“待补证”。结论区可复核每项理由，保留审查时间与 attempt。审查结论下方标明“等待用户决定”。只有用户接受才移入已完成。退回须记原因并回到待办。用户要求在本次审查中补证时，卡片留在待验收并列出所缺材料。manual 项目仅按请求审查。
+
+**管家指令台。** 始终只有一个对话输入。顶部显示目标项目、可选卡号。点击“汇总这张卡还缺的证据”会填入带有当前卡号的草稿。发送后展示真实动作的目标和回执（已记录 / 失败及原因），引用具体卡片或尝试。需要委派时，由管家把请求交给该项目的主 agent，再由项目主查池、claim。主 agent、worker 与 supervisor 的会话仅供追踪。原型中的指令只回显示例。
+
+**日报历史。** 按本地日期逆序显示，条目标时区、生成时间、“定时 / 手动”和范围。默认 09:30，可配置。每个活跃且未静默的项目一份，另有组合汇总。从组合条目可追到项目，再到卡和证据。项目页区分“当前看板”和“截至生成时”的事实，日报记录上次以来的完成、退回及原因、待决定项、用量与下一步。尚无日报时给出下次定时时刻和“生成日报”入口。
+
+**资源面板。** 折叠时显示正常 / 排队 / 停止新派发以及触发项。展开按指标列“当前值、软阈值、硬阈值、单位、最近采样”。全局存活 worker 数达到 10 触发软阈值，达到 12 触发硬阈值。单项目并发另列为活跃 run / 容量，默认上限 4、硬水位 6。剩余内存低于阈值时触发保护。达软阈值说明正在排队，达硬阈值说明暂停新的 claim/spawn、哪些空闲执行器可被回收。恢复后更新动作和采样时间。token/费用另列为已记录用量。[完整阈值与保护对象](SPEC.md)
+
+## A · 视觉、适配和验收
+
+- **主题。** 外壳字体、画布/分层表面、主次文字、分隔线、焦点和选中态优先映射 DSH 主题。原型用本机中文无衬线，短 ID、时间和用量用等宽数字。亮色使用浅灰蓝底（`#f5f6f9`）、白卡、靛蓝选中线（`#4547bb`）。暗色随 `prefers-color-scheme` 切换，重配文字与表面。弱化背景和阴影，使用 1px 边框与小圆角。状态色配文字，注意事项配原因。主题变量名称、拖动反馈和面板可用宽度在 DSH 壳内做 **Phase 0 spike 验证**。
+- **密度。** 间距以 4 / 8 / 12px 为基准。标题约 20–28px，卡标题 14–16px，元数据保留可读行高。优先把宽度留给四个等宽列，右栏约 320px。元数据换行或移入抽屉。缩放到 200% 仍能读全证据和提交操作。
+- **窄屏。** 采用面板可用宽度布局。原型在 ≤1160px 时将右栏置于看板下方，≤760px 收为两列，≤480px 收为单列，保持同一状态顺序。列标题保留计数，项目 tabs 可横向滚动，使选中项保持可见。打开卡片可到达详情，关闭或返回时焦点回到原卡。此布局覆盖窄 DSH 窗格。
+- **键盘和 aria。** 项目标签支持方向键、Home/End 与可读的选中态。卡片用原生按钮或链接，Enter/Space 可展开。列及详情采用带名称的 section，折叠用 `details/summary` 或 `aria-expanded`。显式焦点环与选中边框可区分。显式“关闭/返回”与 Esc 应可返回触发处。模态展示时约束焦点。异步错误/回执用 `role="status"` 或合适的 live region，仅播报变化，5 秒轮询保留阅读位置与焦点。正文对比度目标 ≥4.5:1，控件及焦点 ≥3:1，遵从系统减少动态效果设置。
+- **空与异常。** 无项目时展示 manifest 接入入口。空列写“暂无待验收卡”等对应提示。筛选无匹配时提供清除筛选。无证据、未审查、未生成日报、无资源样本各自有状态文案。加载期间保留结构。失联显示最近成功时间和重试。切换到不同项目或 attempt 时清空旧证据，防止同卡号误认。
+- **走查。** 以两项目共用目录做切换。同一张卡从运行结束、缺证、退回走到重新验收。检查用户决定的可见归属。再用键盘、暗色、窄面板和长中文标题重走路径，检查项目切换、聚焦、读屏顺序和证据可读性。最后分开触发资源阈值、进度变动与手动日报，各自只更新对应区域。
+
+主要风险集中在四列与详情争宽、色彩随宿主改变、运行回报被误读为完成。对应的设计约束是分级披露、用 DSH 主题做明暗复核、始终保留待验收列和用户决定。真实 DSH 的挂载、会话链接、授权写入和审查证据随运行时集成验收。静态样稿供本地取舍和走查。

@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' file:; img-src 'self' file:; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>项目工作台 · 紧凑看板 A</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="11" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M15 19h5"/></symbol>
+    <symbol id="i-radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l7-7M3 12h3m6 6v3"/><circle cx="8" cy="16" r="1.3" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h12a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3Zm0 13a3 3 0 0 1 3-3h12M8 8h6"/></symbol>
+    <symbol id="i-research" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v6l-6 9a1.7 1.7 0 0 0 1.5 2.5h13A1.7 1.7 0 0 0 20 18l-6-9V3M8 14h8"/></symbol>
+    <symbol id="i-news" viewBox="0 0 24 24"><path d="M4 4h13v13a3 3 0 0 0 3 3H7a3 3 0 0 1-3-3Zm13 5h4v8a3 3 0 0 1-3 3M7 8h7m-7 4h7m-7 4h4"/></symbol>
+    <symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m6-16v16m-9-12v3m6-3v6m6-6v4"/></symbol>
+    <symbol id="i-todo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/></symbol>
+    <symbol id="i-doing" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-review" viewBox="0 0 24 24"><path d="m12 2 9 10-9 10-9-10Z"/><path d="M12 8v5m0 3h.01"/></symbol>
+    <symbol id="i-done" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m7.5 12 3 3 6-6"/></symbol>
+    <symbol id="i-drawer" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M13 4v16m3-11h2m-2 3h2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-audit" viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-5 8-8 9-3-1-8-4-8-9V6Zm-4 9 3 3 5-6"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 13a4 4 0 0 1-4 4H9l-5 4v-5a4 4 0 0 1-1-3V7a4 4 0 0 1 4-4h9a4 4 0 0 1 4 4Z"/><path d="m7 8 3 2-3 2m5 0h3"/></symbol>
+    <symbol id="i-agent" viewBox="0 0 24 24"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V4m-4 8h.1m7.8 0h.1m-6 4h4"/></symbol>
+    <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></symbol>
+    <symbol id="i-queue" viewBox="0 0 24 24"><path d="M4 6h16M4 12h12M4 18h8"/></symbol>
+  </svg>
+  <a class="skip" href="#board-title">跳到任务看板</a>
+  <header class="appbar"><div class="frame">
+    <div class="brand"><span class="brand-mark"><svg class="i" aria-hidden="true"><use href="#i-grid"></use></svg></span>项目工作台 <span class="slash">/</span><span class="app-origin">DSH</span></div>
+    <span class="app-context">本地原型 · 示例快照</span>
+  </div></header>
+  <nav class="tabbar" aria-label="项目切换"><div class="tabs frame" role="tablist" aria-label="项目">
+      <button type="button" role="tab" id="tab-radar" aria-selected="true" tabindex="0" aria-controls="project" data-key="radar"><svg class="i" aria-hidden="true"><use href="#i-radar"></use></svg>热点追踪工作台</button>
+      <button type="button" role="tab" id="tab-creation" aria-selected="false" tabindex="-1" aria-controls="project" data-key="creation"><svg class="i" aria-hidden="true"><use href="#i-book"></use></svg>创作工作台</button>
+      <button type="button" role="tab" id="tab-research" aria-selected="false" tabindex="-1" aria-controls="project" data-key="research"><svg class="i" aria-hidden="true"><use href="#i-research"></use></svg>可行性调研</button>
+  </div></nav>
+
+  <main class="frame workspace">
+  <div id="project" role="tabpanel" aria-labelledby="tab-radar">
+    <header class="hero">
+      <div class="hero-top">
+        <div class="project-title">
+          <div class="project-icon"><svg class="i" aria-hidden="true"><use id="hero-symbol" href="#i-radar"></use></svg></div>
+          <div><div class="headline"><h1 id="project-name">热点追踪工作台</h1><span class="status"><span class="dot"></span>活跃</span></div>
+            <p class="slug"><code id="project-id">tech-radar</code> · <span id="project-purpose">技术热点追踪与证据核验</span></p></div>
+        </div>
+        <button type="button" class="btn" id="generate"><svg class="i" aria-hidden="true"><use href="#i-news"></use></svg>生成日报</button>
+      </div>
+      <div class="facts">
+        <span class="fact">项目主 <strong id="main-agent">radar-main · 在线</strong></span>
+        <span class="fact">模型 <strong class="mono">deepseek-v4-pro</strong></span>
+        <span class="fact">运行 <span class="slots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i></span><strong id="capacity" class="mono">2 / 4</strong></span>
+        <span class="fact">日报 <strong><time>09:30</time></strong></span>
+        <span class="fact">可见性 <strong>常规 · <span class="mono">normal</span></strong></span>
+        <span class="fact">主机 <button type="button" class="flat" id="open-resource">资源正常 ↘</button></span>
+      </div>
+    </header>
+    <div class="work-grid">
+      <div class="board-side">
+        <div class="board-line">
+          <div class="section-name"><svg class="i" aria-hidden="true"><use href="#i-board"></use></svg><h2 id="board-title" tabindex="-1">项目看板</h2><span id="card-total" class="count">6</span></div>
+          <p class="minor">事件快照 <time>10:42:15</time> · 轮询间隔 <span class="mono">5 s</span></p>
+        </div>
+        <div class="board">
+        <section class="lane" data-state="todo" aria-label="待办">
+          <div class="lane-head"><span class="glyph "><svg class="i" aria-hidden="true"><use href="#i-todo"></use></svg></span><h3>待办</h3><span class="count">2</span></div>
+          <div class="card-list">
+            <button type="button" class="card" aria-controls="inspector" aria-pressed="false" data-project="radar" data-id="T-21" data-state="todo" data-model="deepseek-flash" data-tokens="1,204" data-amount="未回报" data-attempt="D-21 · 第 1 次，已退回" data-team="TT-21" data-run="R-21A · 已回报" data-session="radar-source-01 · DSH" data-ev="缺口清单（样例）：官方发布页有节录，逐字稿待补。">
+              <span class="card-kicker"><span>T-21</span><time>10:16</time></span>
+              <span class="card-title">补录芯片发布会的一手来源</span>
+              <span class="badge warn">blocked · 已退回</span>
+              <span class="card-note">缺官方逐字稿，等待原始材料</span>
+              <span class="card-foot"><span><svg class="i" aria-hidden="true"><use href="#i-agent"></use></svg> 项目主</span><span class="mono">deepseek-flash</span></span>
+              <span class="card-ledger">1,204 token</span>
+            </button>
+            <button type="button" class="card" aria-controls="inspector" aria-pressed="false" data-project="radar" data-id="T-23" data-state="todo" data-model="待分配" data-tokens="未回报" data-amount="未回报" data-attempt="未派发" data-team="无" data-run="无" data-session="无" data-ev="">
+              <span class="card-kicker"><span>T-23</span><time>09:57</time></span>
+              <span class="card-title">整理下期追踪的候选议题</span>
+              <span class="badge ">等待领取</span>
+              <span class="card-note">按来源独立性归并三条线索</span>
+              <span class="card-foot"><span><svg class="i" aria-hidden="true"><use href="#i-queue"></use></svg> 待分配</span><span class="mono">—</span></span>
+            </button>
+            <button type="button" class="card" aria-controls="inspector" aria-pressed="false" data-project="creation" data-id="C-07" data-state="todo" data-model="待分配" data-tokens="未回报" data-amount="未回报" data-attempt="未派发" data-team="无" data-run="无" data-session="无" data-ev="" hidden>
+              <span class="card-kicker"><span>C-07</span><time>09:52</time></span>
+              <span class="card-title">复核规则回放的误触发</span>
+              <span class="badge ">等待领取</span>
+              <span class="card-note">抽查代码、引用和标题的真实草稿</span>
+              <span class="card-foot"><span><svg class="i" aria-hidden="true"><use href="#i-queue"></use></svg> 待分配</span><span class="mono">—</span></span>
+            </button>
+            <p class="empty-lane" hidden>暂无待办卡片</p>
+          </div>
+        </section>
+        <section class="lane" data-state="in_progress" aria-label="进行中">
+          <div class="lane-head"><span class="glyph doing-mark"><svg class="i" aria-hidden="true"><use href="#i-doing"></use></svg></span><h3>进行中</h3><span class="count">2</span></div>
+          <div class="card-list">
+            <button type="button" class="card" aria-controls="inspector" aria-pressed="false" data-project="radar" data-id="T-19" data-state="in_progress" data-model="deepseek-flash" data-tokens="3,820" data-amount="未回报" data-attempt="D-19 · 第 1 次" data-team="TT-19" data-run="R-19A · 运行中" data-session="radar-verify-02 · DSH" data-ev="实验设置（样例）：批大小已录入，设备型号待原文复核。">
+              <span class="card-kicker"><span>T-19</span><time>10:41</time></span>
+              <span class="card-title">复核推理基准的测试条件</span>
+              <span class="badge act">DSH · 常驻</span>
+              <span class="card-note">对齐精度、批大小与设备型号</span>
+              <span class="card-foot"><span><svg class="i" aria-hidden="true"><use href="#i-agent"></use></svg> 核验员</span><span class="mono">deepseek-flash</span></span>
+              <span class="card-ledger">3,820 token</span>
+            </button>
+            <button type="button" class="card" aria-controls="inspector" aria-pressed="false" data-project="radar" data-id="T-20" data-state="in_progress" data-model="gpt-6.1-sol" data-tokens="2,916" data-amount="未回报" data-attempt="D-20 · 第 1 次" data-team="TT-20 · 项目主代记" data-run="R-20A · 运行中" data-session="exec-20A · 一次性" data-ev="回放记录（样例）：已载入缺采样本，等待校验摘要。">
+              <span class="card-kicker"><span>T-20</span><time>10:38</time></span>
+              <span class="card-title">重放离线日报样本</span>
+              <span class="badge act">Codex · one-shot</span>
+              <span class="card-note">复查缺采时的本地渲染结果</span>
+              <span class="card-foot"><span><svg class="i" aria-hidden="true"><use href="#i-agent"></use></svg> 一次性执行</span><span class="mono">gpt-6.1-sol</span></span>
+              <span class="card-ledger">2,916 token</span>
+            </button>
+            <p class="empty-lane" hidden>暂无进行中卡片</p>
+          </div>
+        </section>
+        <section class="lane" data-state="review" aria-label="待验收">
+          <div class="lane-head"><span class="glyph review-mark"><svg class="i" aria-hidden="true"><use href="#i-review"></use></svg></span><h3>待验收</h3><span class="count">1</span></div>
+          <div class="card-list">
+            <button type="button" class="card" aria-controls="inspector" aria-pressed="true" data-project="radar" data-id="T-18" data-state="review" data-model="deepseek-flash" data-tokens="6,420" data-amount="USD 0.03" data-attempt="D-18 · 第 2 次" data-team="TT-18" data-run="R-18B · 已回报" data-session="radar-verify-01 · DSH" data-ev="report.json（样例）：含主推题、两分钟解释、覆盖缺口。|source-01（样例）：原始发布记录及引用段落。|replay.log（样例）：同一输入两次结果一致，离线缺采回放通过。">
+              <span class="card-kicker"><span>T-18</span><time>10:32</time></span>
+              <span class="card-title">核验今日主推题的证据链</span>
+              <span class="badge rev">等待用户验收</span>
+              <span class="card-note">两分钟解释已就绪，待人工 Review</span>
+              <span class="card-foot"><span><svg class="i" aria-hidden="true"><use href="#i-agent"></use></svg> 核验员</span><span class="mono">deepseek-flash</span></span>
+              <span class="card-ledger">6,420 token · USD 0.03</span>
+            </button>
+            <p class="empty-lane" hidden>暂无待验收卡片</p>
+          </div>
+        </section>
+        <section class="lane" data-state="done" aria-label="已完成">
+          <div class="lane-head"><span class="glyph done-mark"><svg class="i" aria-hidden="true"><use href="#i-done"></use></svg></span><h3>已完成</h3><span class="count">1</span></div>
+          <div class="card-list">
+            <button type="button" class="card" aria-controls="inspector" aria-pressed="false" data-project="radar" data-id="T-16" data-state="done" data-model="deepseek-flash" data-tokens="2,108" data-amount="未回报" data-attempt="D-16 · 第 1 次" data-team="TT-16" data-run="R-16A · 已回报" data-session="radar-archive-01 · DSH" data-ev="评审记录（样例）：09:18 用户确认通过，已保存决定与引用。">
+              <span class="card-kicker"><span>T-16</span><time>09:18</time></span>
+              <span class="card-title">归档上一轮人工评审记录</span>
+              <span class="badge good">用户已验收</span>
+              <span class="card-note">结论与引用已写入记录</span>
+              <span class="card-foot"><span><svg class="i" aria-hidden="true"><use href="#i-agent"></use></svg> 项目主</span><span class="mono">deepseek-flash</span></span>
+              <span class="card-ledger">2,108 token</span>
+            </button>
+            <p class="empty-lane" hidden>暂无已完成卡片</p>
+          </div>
+        </section>
+        </div>
+
+        <div class="summaries">
+          <section class="panel" aria-labelledby="audit-title">
+            <header class="panel-head"><div class="section-name"><svg class="i" aria-hidden="true"><use href="#i-audit"></use></svg><h2 id="audit-title">Supervisor 审查</h2></div><span class="fine">独立 · 只读</span></header>
+            <div class="panel-body" id="audit-data">
+              <div class="split"><button type="button" id="audit-card" class="flat">T-18 · 最近审查 ↗</button><div class="right"><span class="minor">3 项通过，1 项待补证</span>
+                <span class="score" aria-hidden="true"><i></i><i></i><i></i><i class="pending"></i></span></div></div>
+              <div class="checks" aria-label="验收清单">
+                <details>
+                  <summary>本轮人工 Review<span class="verdict wait">待补证</span></summary>
+                  <dl class="explanation"><dt>标准</dt><dd>daily-review · 产出主推题、两分钟解释、证据与缺口，并完成人工 Review。</dd><dt>证据</dt><dd>report.json 已归集，尚缺用户 Review 记录。</dd><dt>判据</dt><dd>材料齐备，人工环节仍待用户确认。</dd><dt>结论</dt><dd><code>need-evidence</code></dd></dl>
+                </details>
+                <details>
+                  <summary>同一输入可重放<span class="verdict ">通过</span></summary>
+                  <dl class="explanation"><dt>标准</dt><dd>reproducible · 相同输入输出一致，缺采或断线仍能生成。</dd><dt>证据</dt><dd>replay.log 含两次重渲染及缺采回放。</dd><dt>判据</dt><dd>输出摘要相同，两种情形均生成本地日报。</dd><dt>结论</dt><dd><code>pass</code></dd></dl>
+                </details>
+                <details>
+                  <summary>独立来源可追溯<span class="verdict ">通过</span></summary>
+                  <dl class="explanation"><dt>标准</dt><dd>evidence · 主推题至少有一条一手或独立证据。</dd><dt>证据</dt><dd>source-01 保存发布者和原始引用段落。</dd><dt>判据</dt><dd>该段直接支持主推题的技术主张。</dd><dt>结论</dt><dd><code>pass</code></dd></dl>
+                </details>
+                <details>
+                  <summary>交付记录对应本轮运行<span class="verdict ">通过</span></summary>
+                  <dl class="explanation"><dt>标准</dt><dd>通用质量门 · 交付证据可追溯至当前尝试。</dd><dt>证据</dt><dd>report.json 与 replay.log 均标记 R-18B。</dd><dt>判据</dt><dd>两份记录对应卡片 T-18 的第二次尝试。</dd><dt>结论</dt><dd><code>pass</code></dd></dl>
+                </details>
+              </div>
+            </div>
+            <p id="audit-empty" class="panel-body minor" hidden>收到待验收卡后，在这里查看审查清单。</p>
+          </section>
+          <section class="panel" aria-labelledby="digest-title">
+            <header class="panel-head"><div class="section-name"><svg class="i" aria-hidden="true"><use href="#i-news"></use></svg><h2 id="digest-title" tabindex="-1">日报</h2></div><span class="fine">每日 <time>09:30</time> · 可调整</span></header>
+            <div class="panel-body">
+              <div class="split"><p class="digest-date" id="digest-time">12.01 / 09:30</p><span class="badge" id="digest-mode">定时</span></div>
+              <p class="body-copy" id="digest-summary">上一轮评审记录已归档。今早继续核验主推题的原始材料。</p>
+              <div class="rows"><details id="digest-history"><summary>日报历史与组合摘要</summary>
+                <p class="fine">项目日报</p><ol class="history" id="history"></ol>
+                <p class="fine">组合日报 · 3 个活跃项目</p><ol class="history" id="portfolio-history"></ol>
+              </details></div>
+            </div>
+          </section>
+        </div>
+
+        <details class="resource panel" id="resource"><summary>主机资源 · 32 GB · 当前正常</summary>
+          <table><caption class="sr-only">Host 样例采样与软、硬阈值。内存不足在数值低于阈值时触发。</caption>
+            <thead><tr><th scope="col">指标</th><th scope="col">实测</th><th scope="col">软</th><th scope="col">硬</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Host RSS</th><td>2.8 GB</td><td>4 GB</td><td>6 GB</td></tr>
+              <tr><th scope="row">可用内存</th><td>12 GB</td><td>&lt; 8 GB</td><td>&lt; 4 GB</td></tr>
+              <tr><th scope="row">worker（全局）</th><td>2</td><td>10</td><td>12</td></tr>
+              <tr><th scope="row">本项目活跃 run</th><td>2</td><td>4</td><td>6</td></tr>
+              <tr><th scope="row">Codex 进程</th><td>1</td><td>3</td><td>4</td></tr>
+              <tr><th scope="row">jobs</th><td>3</td><td>16</td><td>24</td></tr>
+              <tr><th scope="row">队列</th><td>2</td><td>100</td><td>200</td></tr>
+              <tr><th scope="row">事件循环 lag</th><td>18 ms</td><td>250 ms</td><td>500 ms</td></tr>
+            </tbody>
+          </table>
+        </details>
+      </div>
+
+      <div class="rail">
+        <aside class="panel inspector" id="inspector" aria-labelledby="inspector-label">
+          <header class="panel-head"><div class="section-name"><svg class="i" aria-hidden="true"><use href="#i-drawer"></use></svg><h2 id="inspector-label">卡片详情</h2></div>
+            <button class="close" id="close-card" aria-label="关闭卡片详情" type="button"><svg class="i" aria-hidden="true"><use href="#i-close"></use></svg></button></header>
+          <div class="panel-body" id="card-detail">
+            <div class="detail-top"><code id="detail-id">T-18</code><span class="badge rev" id="detail-state">待验收</span></div>
+            <h3 class="detail-title" id="detail-title" tabindex="-1">核验今日主推题的证据链</h3>
+            <p class="body-copy" id="detail-note">两分钟解释已就绪，待人工 Review</p>
+            <dl class="keyvals">
+              <dt>执行方</dt><dd id="detail-owner">核验员</dd>
+              <dt>模型</dt><dd class="mono" id="detail-model">deepseek-flash</dd>
+              <dt>已回报 token</dt><dd class="mono" id="detail-tokens">6,420</dd>
+              <dt>已回报成本</dt><dd id="detail-amount">USD 0.03</dd>
+            </dl>
+            <details class="trace" id="trace"><summary>派发、运行与会话</summary>
+              <dl class="keyvals"><dt>Dispatch</dt><dd id="trace-attempt">D-18 · 第 2 次</dd><dt>TeamTask</dt><dd id="trace-team">TT-18</dd>
+                <dt>Run</dt><dd id="trace-run">R-18B · 已回报</dd><dt>Session</dt><dd id="trace-session">radar-verify-01 · DSH</dd></dl>
+            </details>
+            <details class="trace" id="proof"><summary id="proof-label">交付证据 · 3 条</summary><ul class="evidence" id="evidence-list">
+              <li>report.json · 含两分钟解释与覆盖缺口。</li><li>source-01 · 原始发布记录。</li><li>replay.log · 离线回放摘要。</li>
+            </ul></details>
+            <button type="button" class="flat" id="to-audit">查看该卡审查清单 ↙</button>
+            <div id="user-verdict" class="decisions" aria-label="用户验收意见" role="group">
+              <button type="button" class="btn" id="accept-draft">拟通过验收</button>
+              <button type="button" class="btn" id="return-draft">拟退回补证</button>
+            </div>
+          </div>
+          <p class="panel-body minor" id="no-selection" hidden>选择一张卡片，查看交付证据与运行记录。</p>
+        </aside>
+
+        <section class="panel dock" aria-labelledby="dock-title">
+          <header class="panel-head"><div class="section-name"><svg class="i" aria-hidden="true"><use href="#i-chat"></use></svg><h2 id="dock-title">管家指令台</h2></div><span class="fine">Team off</span></header>
+          <form class="panel-body" id="steward">
+            <label class="dock-target" for="command" id="command-label">当前上下文 · tech-radar / T-18</label>
+            <textarea id="command" placeholder="让管家查阅证据或记录验收意见…" maxlength="300"></textarea>
+            <div class="dock-actions"><button type="button" class="flat" id="example">填入示例指令</button><button class="btn primary" type="submit">预览指令</button></div>
+            <p class="reply" id="preview" role="status" hidden></p>
+          </form>
+        </section>
+      </div>
+    </div>
+  </div>
+  </main>
+  <p id="notice" class="sr-only" role="status"></p>
+  <noscript><p class="frame">当前展示热点追踪的静态快照。启用本页脚本可切换项目、选卡与预览指令。</p></noscript>
+  <script>
+    // 所有快照仅存在于当前页面；刷新后还原。
+    const byId = id => document.getElementById(id);
+    const projectData = {
+      radar: {
+        id: 'tech-radar', icon: 'radar', purpose: '技术热点追踪与证据核验', main: 'radar-main · 在线', runs: 2,
+        daily: '上一轮评审记录已归档。今早继续核验主推题的原始材料。',
+        prior: '11.30 · 已收集主推题材料。',
+        manual: '1 张卡待用户验收，2 张运行中，1 张已退回待办。优先补齐芯片发布会的原始材料。'
+      },
+      creation: {
+        id: 'creation-workbench', icon: 'book', purpose: '真实草稿规则回放', main: 'creation-main · 空闲', runs: 0,
+        daily: '规则回放的样本已备好，待项目主领取核验任务。',
+        prior: '11.30 · 已准备复查草稿。',
+        manual: '1 张待办卡，当前无运行。下一步复查草稿中代码、引用和标题的误触发。'
+      },
+      research: {
+        id: 'feasibility', icon: 'research', purpose: '调研问题与证据核对', main: '待绑定', runs: 0,
+        daily: '尚无任务。可以先通过管家说明要回答的调研问题。',
+        prior: '11.30 · 尚无任务变动。',
+        manual: '当前无卡片或运行，待确定调研主题与决策用途。'
+      }
+    };
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const cards = [...document.querySelectorAll('.card')];
+    const lanes = [...document.querySelectorAll('.lane')];
+    const states = {todo: '待办', in_progress: '进行中', review: '待验收', done: '已完成'};
+    const tones = {todo: '', in_progress: 'act', review: 'rev', done: 'good'};
+    let hasManualDigest = false;
+    let activeProject = 'radar';
+    let selectedCard;
+
+    function setText(id, value) { byId(id).textContent = value; }
+    function listItem(value) {
+      const li = document.createElement('li');
+      li.textContent = value;
+      return li;
+    }
+    function setCard(card, moveFocus = false) {
+      selectedCard = card;
+      cards.forEach(item => item.setAttribute('aria-pressed', String(item === card)));
+      byId('card-detail').hidden = !card;
+      byId('no-selection').hidden = Boolean(card);
+      byId('close-card').hidden = !card;
+      byId('preview').hidden = true;
+      byId('command').value = '';
+      const scope = projectData[activeProject].id + (card ? ' / ' + card.dataset.id : '');
+      setText('command-label', '当前上下文 · ' + scope);
+      if (!card) return;
+      const data = card.dataset;
+      setText('detail-id', data.id);
+      setText('detail-title', card.querySelector('.card-title').textContent);
+      setText('detail-note', card.querySelector('.card-note').textContent);
+      setText('detail-state', states[data.state]);
+      byId('detail-state').className = 'badge ' + tones[data.state];
+      setText('detail-owner', card.querySelector('.card-foot > span').textContent.trim());
+      for (const key of ['model', 'tokens', 'amount']) setText('detail-' + key, data[key]);
+      for (const key of ['attempt', 'team', 'run', 'session']) setText('trace-' + key, data[key]);
+      byId('trace').open = false;
+      byId('proof').open = false;
+      const evidence = data.ev ? data.ev.split('|') : [];
+      setText('proof-label', '交付证据 · ' + evidence.length + ' 条');
+      byId('evidence-list').replaceChildren(...(evidence.length ? evidence : ['尚未提交证据。']).map(listItem));
+      byId('to-audit').hidden = data.id !== 'T-18';
+      byId('user-verdict').hidden = data.state !== 'review';
+      if (moveFocus) byId('detail-title').focus();
+    }
+    function showDigest() {
+      const data = projectData[activeProject];
+      const manual = hasManualDigest;
+      setText('digest-time', manual ? '12.01 / 10:42' : '12.01 / 09:30');
+      setText('digest-mode', manual ? '手动样例' : '定时');
+      setText('digest-summary', manual ? data.manual : data.daily);
+      const history = ['12.01 09:30 · ' + data.daily, data.prior];
+      if (manual) history.unshift('12.01 10:42 · ' + data.manual);
+      byId('history').replaceChildren(...history.map(listItem));
+      const portfolio = ['12.01 09:30 · 定时 · 热点追踪已归档上轮评审，创作工作台备好回放样本，可行性调研暂无任务。'];
+      if (manual) portfolio.unshift('12.01 10:42 · 手动 · 热点追踪有 1 张待验收、2 张运行中。创作工作台有 1 张待办，可行性调研暂无卡片。');
+      byId('portfolio-history').replaceChildren(...portfolio.map(listItem));
+    }
+    function selectProject(tab) {
+      activeProject = tab.dataset.key;
+      const data = projectData[activeProject];
+      tabs.forEach(item => {
+        item.setAttribute('aria-selected', String(item === tab));
+        item.tabIndex = item === tab ? 0 : -1;
+      });
+      byId('project').setAttribute('aria-labelledby', tab.id);
+      byId('hero-symbol').setAttribute('href', '#i-' + data.icon);
+      setText('project-name', tab.textContent.trim());
+      setText('project-id', data.id);
+      setText('project-purpose', data.purpose);
+      setText('main-agent', data.main);
+      setText('capacity', data.runs + ' / 4');
+      document.querySelectorAll('.slots i').forEach((slot, i) => slot.classList.toggle('on', i < data.runs));
+      cards.forEach(card => { card.hidden = card.dataset.project !== activeProject; });
+      lanes.forEach(lane => {
+        const count = lane.querySelectorAll('.card:not([hidden])').length;
+        lane.querySelector('.count').textContent = count;
+        lane.querySelector('.empty-lane').hidden = count > 0;
+      });
+      setText('card-total', cards.filter(card => !card.hidden).length);
+      byId('audit-data').hidden = activeProject !== 'radar';
+      byId('audit-empty').hidden = activeProject === 'radar';
+      document.querySelectorAll('.checks details').forEach(detail => { detail.open = false; });
+      byId('digest-history').open = false;
+      setCard(cards.find(card => !card.hidden && card.dataset.id === 'T-18') || cards.find(card => !card.hidden));
+      showDigest();
+    }
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectProject(tab));
+      tab.addEventListener('keydown', event => {
+        const targets = {ArrowLeft: (index + tabs.length - 1) % tabs.length, ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1};
+        if (!(event.key in targets)) return;
+        event.preventDefault();
+        const target = tabs[targets[event.key]];
+        selectProject(target);
+        target.focus();
+      });
+    });
+    cards.forEach(card => card.addEventListener('click', () => setCard(card, true)));
+    function closeCard() {
+      const origin = selectedCard;
+      setCard(null);
+      if (origin) origin.focus();
+    }
+    byId('close-card').addEventListener('click', closeCard);
+    byId('inspector').addEventListener('keydown', event => {
+      if (event.key === 'Escape' && selectedCard) closeCard();
+    });
+    byId('open-resource').addEventListener('click', () => {
+      byId('resource').open = true;
+      byId('resource').querySelector('summary').focus();
+    });
+    byId('audit-card').addEventListener('click', () => setCard(cards.find(card => card.dataset.id === 'T-18'), true));
+    byId('to-audit').addEventListener('click', () => {
+      const criterion = document.querySelector('.checks details');
+      criterion.open = true;
+      criterion.querySelector('summary').focus();
+    });
+    byId('generate').addEventListener('click', () => {
+      hasManualDigest = true;
+      showDigest();
+      byId('digest-history').open = true;
+      byId('digest-title').focus();
+      setText('notice', '已展示同一截止时间的三份项目日报和一份组合日报样例。');
+    });
+    function draftVerdict(decision) {
+      byId('command').value = '请管家记录我对 ' + selectedCard.dataset.id + ' 的意见：' + decision;
+      byId('preview').hidden = true;
+      byId('command').focus();
+    }
+    byId('accept-draft').addEventListener('click', () => draftVerdict('我已完成 Review，确认通过验收。'));
+    byId('return-draft').addEventListener('click', () => draftVerdict('退回待办，请补充以下证据：'));
+    byId('example').addEventListener('click', () => {
+      byId('command').value = selectedCard
+        ? '请管家汇总 ' + selectedCard.dataset.id + ' 的进展与证据。'
+        : '请管家整理本项目的待办卡。';
+      byId('command').focus();
+    });
+    byId('steward').addEventListener('submit', event => {
+      event.preventDefault();
+      const input = byId('command');
+      const command = input.value.trim();
+      byId('preview').hidden = false;
+      if (!command) {
+        setText('preview', '请输入指令或填入示例。');
+        input.focus();
+        return;
+      }
+      setText('preview', '本页预览（未发送） · ' + byId('command-label').textContent.replace('当前上下文 · ', '') + ' → 管家：「' + command + '」');
+    });
+    selectProject(tabs[0]);
+  </script>
+</body>
+</html>

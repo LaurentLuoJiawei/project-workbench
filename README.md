@@ -18,9 +18,10 @@ Phase 0 scaffold:
 - [x] pilot project manifests
 - [x] protocol tests
 - [x] Codex model verification record (script included, run recorded in `docs/CODEX_MODELS.md`)
-- [ ] DSH adapter contract spike / bundle
-- [ ] Astra architecture + aesthetic candidates
-- [ ] initial commit / GitHub remote
+- [x] Astra architecture + 3 aesthetic directions/prototypes (recommendation A)
+- [x] DSH Phase 0 panel/sidebar/RPC/tool spike installed; full contract spike pending
+- [x] initial commit
+- [ ] GitHub remote created/pushed (requires `gh auth login`)
 
 The DSH plugin, Pool Scheduler, digest, supervisor and Resource Governor are
 planned in `docs/SPEC.md` and `docs/PLAN.md`; they are not built yet.

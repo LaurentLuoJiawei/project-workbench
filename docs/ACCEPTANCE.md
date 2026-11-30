@@ -16,17 +16,30 @@ Updated: 2026-12-01 (Phase 0 start)
 - [x] Codex model verification script run and result recorded.
   - `2026-12-01T02:01:21+08:00`, Codex CLI 0.172.0, all five models passed:
     `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-5.6-luna`, `gpt-6.1-terra`.
-- [ ] `workbench-integrate` skill reviewed against the CLI.
-- [ ] Astra architecture/aesthetic draft (3 directions, recommendation A).
-- [ ] DSH adapter contract spike:
-  - [ ] `main` + `sidebar.panellist` registration
-  - [ ] RPC error envelope with `details`
-  - [ ] `ctx.agents.create` + Team on/off before first prompt
-  - [ ] native `subagent` + continuation
-  - [ ] Codex provider rows (Astra/Sol/Luna/Terra)
-  - [ ] cold token read / reconcile
-- [ ] Initial git commit.
-- [ ] GitHub remote created/pushed (requires `gh auth login`).
+- [x] `workbench-integrate` skill reviewed against the CLI.
+- [x] Astra architecture/aesthetic draft (3 directions, recommendation A).
+  - `docs/SPEC.md` expanded to a 282-line v1 architecture spec.
+  - `docs/AESTHETIC.md` records A/B/C and recommends A.
+  - `docs/aesthetic/a-compact/`, `b-plane/`, `c-vibe/` are local HTML/CSS
+    prototypes; Astra verified them with local WebKit at desktop/narrow widths,
+    dark mode, keyboard tab switching, drawer focus return, and manual digest
+    preview. No external assets or network calls.
+- [~] DSH adapter contract spike:
+  - [x] `main` + `sidebar.panellist` registration code installed and active
+    (`dsh-project-workbench` v0.0.1, row `include:project-workbench`).
+  - [x] RPC route `/api/project-workbench` with `code/message/details` errors;
+    `ping` and `diag` methods implemented.
+  - [x] `workbench_ping` Host tool registered.
+  - [ ] Panel/RPC visual click-through (browser bridge not connected; user can
+    refresh the DSH GUI and open “项目工作台”).
+  - [ ] `ctx.agents.create` + Team on/off before first prompt.
+  - [ ] native `subagent` + continuation.
+  - [ ] Codex provider rows (Astra/Sol/Luna/Terra).
+  - [ ] cold token read / reconcile.
+- [x] Initial git commit (`c8fe3a7`).
+- [ ] Second commit for Astra docs/prototypes + DSH spike.
+- [ ] GitHub remote created/pushed (requires `gh auth login` or `GH_TOKEN`;
+      `gh auth status` currently reports no login).
 
 ## Commands used
 
@@ -42,6 +55,11 @@ npm run verify:codex
 
 - `npm test` currently runs the protocol tests only; core/DSH tests arrive with
   their implementations.
-- The DSH bundle is not built/installed yet; `register` intentionally refuses a
-  real registration until the adapter is wired.
+- The DSH bundle is installed and active as `dsh-project-workbench` v0.0.1. It
+  currently provides the main panel, sidebar entry, `/api/project-workbench`
+  ping/diag RPC, and `workbench_ping`; the full role/team/subagent/Codex spike is
+  still pending.
+- The browser bridge was not connected during this record, so the panel was not
+  clicked through from this agent. The plugin row is active; a page refresh
+  should surface “项目工作台” in the sidebar.
 - The product repo (`/Users/luojiawei/Desktop/创作工作台`) was not modified.

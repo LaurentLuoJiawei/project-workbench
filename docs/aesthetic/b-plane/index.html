@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>工作项 · 热点追踪工作台 · 方向 B</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #fff; --side: #f7f8fc; --canvas: #fbfbfd; --ink: #23263b;
+      --muted: #596379; --line: #dfe2eb; --violet: #5144ad; --tint: #eeecfd;
+      --todo: #68738a; --doing: #5965c5; --review: #a96720; --done: #2e7969;
+      font: 15px/1.55 Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    a { color: var(--violet); text-underline-offset: 3px; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 3px solid #7560c9; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .skip { position: absolute; left: 1rem; top: -5rem; z-index: 2; background: white; padding: .5rem; }
+    .skip:focus { top: .5rem; }
+    svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .symbols { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .shell { display: grid; grid-template-columns: 220px minmax(0,1fr); min-height: 100vh; }
+    aside { display: flex; flex-direction: column; gap: 28px; background: var(--side); border-right: 1px solid var(--line); padding: 21px 15px; }
+    .brand, .project, .view, .crumb, .utility, .toggle, .search, .summary { display: flex; align-items: center; }
+    .brand { gap: 10px; font-size: 15px; font-weight: 700; letter-spacing: -.03em; }
+    .brandmark { background: var(--ink); color: white; padding: 5px; border-radius: 8px; width: 29px; height: 29px; }
+    .aside-label { color: var(--muted); font-size: 12px; margin: 0 0 9px 7px; font-weight: 600; }
+    .project { gap: 9px; font-weight: 650; }
+    .project svg { width: 30px; height: 30px; padding: 5px; color: var(--violet); background: var(--tint); border-radius: 7px; }
+    .views { display: grid; gap: 2px; }
+    .view { gap: 8px; border: 0; padding: 8px 9px; width: 100%; background: transparent; border-radius: 6px; color: var(--muted); font-size: 13px; text-align: left; }
+    .view:hover, .toggle button:hover { background: #e8e9f1; }
+    .view[aria-pressed="true"] { background: var(--tint); color: var(--violet); font-weight: 650; }
+    .view small { margin-left: auto; font: 12px ui-monospace, monospace; }
+    .criteria { font-size: 13px; color: var(--muted); padding-left: 7px; }
+    .criteria summary { cursor: pointer; color: var(--ink); }
+    .criteria ul { margin: 8px 0; padding-left: 21px; }
+    .aside-footer { margin-top: auto; border-top: 1px solid var(--line); padding: 14px 7px 0; font-size: 12px; color: var(--muted); }
+    .utility { min-height: 53px; justify-content: space-between; gap: 14px; border-bottom: 1px solid var(--line); padding: 8px clamp(16px,3vw,46px); font-size: 12px; }
+    .crumb { gap: 8px; color: var(--muted); }
+    .crumb b { font-weight: 600; color: var(--ink); }
+    .directions { display: flex; gap: 14px; white-space: nowrap; }
+    .content { max-width: 1430px; margin: auto; padding: clamp(22px,3vw,44px); }
+    .heading { display: flex; align-items: flex-end; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 23px; }
+    h1 { font-size: clamp(27px,3vw,40px); letter-spacing: -.055em; line-height: 1.2; margin: 0; }
+    .subtitle { font-size: 13px; color: var(--muted); margin: 7px 0 0; }
+    .snapshot { font: 12px ui-monospace, monospace; color: var(--muted); }
+    .summary { gap: 20px; padding: 15px 18px; background: var(--canvas); border: 1px solid var(--line); border-radius: 8px; flex-wrap: wrap; }
+    .summary strong { font-weight: 650; font-size: 14px; }
+    .summary strong b { font-size: 20px; margin-right: 4px; font-variant-numeric: tabular-nums; }
+    .distribution { flex: 1; min-width: 90px; max-width: 220px; display: flex; overflow: hidden; gap: 3px; height: 7px; border-radius: 3px; }
+    .distribution i { flex: var(--weight); background: var(--col); }
+    .legend { display: flex; gap: 10px 15px; flex-wrap: wrap; }
+    .legend span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+    .legend span::before, .group-name::before { content: ""; display: inline-block; vertical-align: .08em; background: var(--col); width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+    [data-state="todo"] { --col: var(--todo); --weight: 2; }
+    [data-state="in_progress"] { --col: var(--doing); --weight: 2; }
+    [data-state="review"] { --col: var(--review); --weight: 1; }
+    [data-state="done"] { --col: var(--done); --weight: 1; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 26px 0 12px; }
+    .toggle { gap: 2px; padding: 3px; background: var(--side); border: 1px solid var(--line); border-radius: 7px; }
+    .toggle button { display: inline-flex; align-items: center; gap: 5px; border: none; background: transparent; color: var(--muted); border-radius: 4px; padding: 4px 9px; font-size: 13px; }
+    .toggle button[aria-pressed="true"] { background: var(--paper); box-shadow: 0 1px 3px #21274428; color: var(--ink); }
+    .search { gap: 6px; border: 1px solid var(--line); padding: 5px 9px; border-radius: 6px; color: var(--muted); }
+    .search input { border: 0; background: transparent; width: 15ch; font-size: 13px; min-width: 0; }
+    .table-wrap { border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
+    table { width: 100%; min-width: 585px; border-collapse: collapse; text-align: left; font-size: 13px; }
+    th, td { padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    thead th { background: var(--canvas); color: var(--muted); font-size: 12px; font-weight: 500; }
+    tbody tr.group th { background: var(--side); padding-block: 6px; font-size: 12px; font-weight: 600; }
+    .total { font: 11px ui-monospace, monospace; color: var(--muted); margin-left: 5px; }
+    .code, .time, .criterion { font: 12px/1.5 ui-monospace, "SFMono-Regular", monospace; color: var(--muted); }
+    .code { display: inline-block; min-width: 44px; }
+    .title { font-weight: 600; }
+    .return { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 4px; background: #fbf0df; color: #7a4910; margin-left: 6px; }
+    tbody:last-child tr:last-child td { border-bottom: 0; }
+    .board { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
+    .lane { border-radius: 8px; background: var(--side); padding: 10px; }
+    .lane h2 { font-size: 13px; margin: 1px 1px 11px; }
+    .mini { border: 1px solid var(--line); padding: 10px; border-radius: 6px; background: white; margin-bottom: 8px; }
+    .mini p { margin: 4px 0; font-size: 13px; }
+    .mini small, .empty, .results { color: var(--muted); font-size: 12px; }
+    .results { padding-top: 10px; }
+    .empty { padding: 5px; }
+    @media (max-width: 1080px) { .shell { grid-template-columns: 190px minmax(0,1fr); } .board { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+    @media (max-width: 780px) {
+      .shell { display: block; }
+      aside { padding: 14px 16px; gap: 10px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .brand, .project { display: inline-flex; }
+      aside .aside-label, .criteria, .aside-footer { display: none; }
+      .views { display: flex; gap: 6px; flex-wrap: wrap; }
+      .view { width: auto; padding: 5px 8px; }
+      .content { padding: 22px 16px; }
+      .summary { gap: 10px; }
+      .utility { flex-wrap: wrap; }
+    }
+    @media (max-width: 480px) { .board { grid-template-columns: 1fr; } .summary .legend { flex-basis: 100%; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">跳至工作项</a>
+  <svg class="symbols" aria-hidden="true">
+    <symbol id="work" viewBox="0 0 24 24"><path d="M3 18 9 5h4L7 18zM11 18l6-13h4l-6 13z"/></symbol>
+    <symbol id="radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="m12 12 7-7"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1"/></symbol>
+    <symbol id="board" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></symbol>
+    <symbol id="review" viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="m8 5-5 5 5 5M4 10h10a6 6 0 0 1 0 12" transform="translate(0 -2)"/></symbol>
+    <symbol id="find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></symbol>
+  </svg>
+  <div class="shell">
+    <aside aria-label="项目侧栏">
+      <div class="brand"><svg class="brandmark" aria-hidden="true"><use href="#work"/></svg>Project Workbench</div>
+      <div><p class="aside-label">当前项目</p><div class="project"><svg aria-hidden="true"><use href="#radar"/></svg>热点追踪工作台</div></div>
+      <nav aria-label="项目视图">
+        <p class="aside-label">项目视图</p>
+        <div class="views">
+          <button type="button" class="view" data-filter="all" aria-pressed="true"><svg aria-hidden="true"><use href="#list"/></svg>全部工作项<small>6</small></button>
+          <button type="button" class="view" data-filter="review" aria-pressed="false"><svg aria-hidden="true"><use href="#review"/></svg>待我验收<small>1</small></button>
+          <button type="button" class="view" data-filter="returned" aria-pressed="false"><svg aria-hidden="true"><use href="#back"/></svg>已退回<small>1</small></button>
+        </div>
+      </nav>
+      <details class="criteria"><summary>项目验收标准</summary><ul><li>主推题可人工核阅</li><li>相同快照可复现</li><li>技术主张有一手或独立证据</li></ul></details>
+      <div class="aside-footer">本地原型 · 示例数据</div>
+    </aside>
+    <main id="main" tabindex="-1">
+      <header class="utility">
+        <span class="crumb">工作台 <span aria-hidden="true">/</span> <b>热点追踪工作台</b></span>
+        <nav class="directions" aria-label="比较原型"><a href="../a-compact/index.html">A 紧凑看板</a><a href="../c-vibe/index.html">C 执行记录</a></nav>
+      </header>
+      <div class="content">
+        <div class="heading"><div><h1>工作项</h1><p class="subtitle">方向 B · Plane 风参考 / 本地示例</p></div><span class="snapshot">2026.12.01 / 10:42:15</span></div>
+        <div class="summary" aria-label="项目总览">
+          <strong><b>6</b> 项工作</strong>
+          <span class="distribution" aria-hidden="true"><i data-state="todo"></i><i data-state="in_progress"></i><i data-state="review"></i><i data-state="done"></i></span>
+          <div class="legend"><span data-state="todo">待办 2</span><span data-state="in_progress">进行中 2</span><span data-state="review">待验收 1</span><span data-state="done">已完成 1</span></div>
+        </div>
+        <div class="toolbar">
+          <div class="toggle" role="group" aria-label="工作项呈现方式">
+            <button type="button" data-mode="list" aria-pressed="true"><svg aria-hidden="true"><use href="#list"/></svg>列表</button>
+            <button type="button" data-mode="board" aria-pressed="false"><svg aria-hidden="true"><use href="#board"/></svg>看板</button>
+          </div>
+          <label class="search"><svg aria-hidden="true"><use href="#find"/></svg><input id="search" type="search" placeholder="按编号或标题查找" aria-label="按编号或标题查找工作项"></label>
+        </div>
+        <div class="table-wrap" id="list-view" role="region" aria-label="按卡片状态分组的工作项，可横向滚动" tabindex="0">
+          <table aria-label="工作项清单">
+            <thead><tr><th scope="col">工作项</th><th scope="col">关联标准</th><th scope="col">经办</th><th scope="col">最近活动</th></tr></thead>
+            <tbody data-state="todo">
+              <tr class="group"><th colspan="4" scope="rowgroup"><span class="group-name">待办</span><span class="total">2</span></th></tr>
+              <tr data-returned="true"><td><span class="code">T-21</span><span class="title">补录芯片发布会的一手来源</span><span class="return">阻塞退回</span></td><td class="criterion">evidence</td><td>项目主</td><td class="time">10:16</td></tr>
+              <tr><td><span class="code">T-23</span><span class="title">整理下期追踪的候选议题</span></td><td class="criterion">daily-review</td><td>待分配</td><td class="time">09:57</td></tr>
+            </tbody>
+            <tbody data-state="in_progress">
+              <tr class="group"><th colspan="4" scope="rowgroup"><span class="group-name">进行中</span><span class="total">2</span></th></tr>
+              <tr><td><span class="code">T-19</span><span class="title">复核推理基准的测试条件</span></td><td class="criterion">evidence</td><td>核验员</td><td class="time">10:41</td></tr>
+              <tr><td><span class="code">T-20</span><span class="title">重放离线日报样本</span></td><td class="criterion">reproducible</td><td>一次性执行</td><td class="time">10:38</td></tr>
+            </tbody>
+            <tbody data-state="review">
+              <tr class="group"><th colspan="4" scope="rowgroup"><span class="group-name">待验收</span><span class="total">1</span></th></tr>
+              <tr><td><span class="code">T-18</span><span class="title">核验今日主推题的证据链</span></td><td class="criterion">daily-review</td><td>核验员</td><td class="time">10:32</td></tr>
+            </tbody>
+            <tbody data-state="done">
+              <tr class="group"><th colspan="4" scope="rowgroup"><span class="group-name">已完成</span><span class="total">1</span></th></tr>
+              <tr><td><span class="code">T-16</span><span class="title">归档上一轮人工评审记录</span></td><td class="criterion">daily-review</td><td>项目主</td><td class="time">09:18</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="board" id="board-view" hidden></div>
+        <p class="results" id="results" role="status">显示 6 / 6 项</p>
+      </div>
+    </main>
+  </div>
+  <script>
+    const groups = [...document.querySelectorAll('tbody')];
+    const search = document.querySelector('#search');
+    const board = document.querySelector('#board-view');
+    const list = document.querySelector('#list-view');
+    let filter = 'all';
+    let mode = 'list';
+
+    function element(tag, className, value) {
+      const item = document.createElement(tag);
+      item.className = className;
+      item.textContent = value;
+      return item;
+    }
+
+    function boardCard(row) {
+      const card = element('article', 'mini', '');
+      card.append(row.querySelector('.code').cloneNode(true));
+      const badge = row.querySelector('.return');
+      if (badge) card.append(badge.cloneNode(true));
+      card.append(element('p', 'title', row.querySelector('.title').textContent));
+      card.append(element('small', '', row.cells[1].textContent + ' · ' + row.cells[2].textContent));
+      return card;
+    }
+
+    function update() {
+      const query = search.value.trim().toLowerCase();
+      let total = 0;
+      board.replaceChildren();
+      for (const group of groups) {
+        const rows = [...group.rows].slice(1);
+        const visible = rows.filter(row => {
+          const match = filter === 'all' || (filter === 'review' && group.dataset.state === 'review')
+            || (filter === 'returned' && row.dataset.returned === 'true');
+          row.hidden = !(match && row.cells[0].textContent.toLowerCase().includes(query));
+          return !row.hidden;
+        });
+        group.hidden = visible.length === 0;
+        group.querySelector('.total').textContent = visible.length;
+        total += visible.length;
+        if (mode === 'board') {
+          const lane = element('section', 'lane', '');
+          lane.dataset.state = group.dataset.state;
+          const heading = element('h2', 'group-name', group.querySelector('.group-name').textContent + ' · ' + visible.length);
+          lane.append(heading, ...visible.map(boardCard));
+          if (visible.length === 0) lane.append(element('p', 'empty', '没有匹配的卡片'));
+          board.append(lane);
+        }
+      }
+      list.hidden = mode === 'board';
+      board.hidden = mode !== 'board';
+      document.querySelector('#results').textContent = total ? '显示 ' + total + ' / 6 项' : '没有匹配的工作项。可修改关键词或切换项目视图。';
+    }
+
+    function wireButtons(attribute, select) {
+      const buttons = [...document.querySelectorAll('[data-' + attribute + ']')];
+      for (const button of buttons) button.addEventListener('click', () => {
+        for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
+        select(button.dataset[attribute]);
+        update();
+      });
+    }
+
+    wireButtons('mode', value => { mode = value; });
+    wireButtons('filter', value => { filter = value; });
+    search.addEventListener('input', update);
+  </script>
+</body>
+</html>

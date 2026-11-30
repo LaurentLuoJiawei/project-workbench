@@ -1,0 +1,4 @@
+# Phase 0 DSH spike: host row for the project-workbench panel.
+- insert:
+    - id: project-workbench
+      name: dsh-project-workbench
