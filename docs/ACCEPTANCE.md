@@ -48,8 +48,11 @@ Updated: 2026-12-01 (Phase 0 start)
   verified live through the dev bridge.
 - [x] Daily digest scheduler at 09:30 Asia/Shanghai + manual `/digest`; unit
   tested. 09:30 live fire not observed yet.
-- [ ] Native `subagent` completion with the fixed worker preset (tool is present;
-  latest main chose to do the review itself).
+- [x] Native `subagent` completion with the fixed `creation-worker` preset:
+  worker `agent-2` ran `echo native-worker-ok`; main reported done; card reached
+  review, then steward accepted it.
+- [x] Steward `/create`, `/dispatch`, `/audit`, `/accept` verified live on the
+  smoke card; tech-radar finished with 3 done / 0 open.
 - [ ] Browser visual verification of the panel/steward dock.
 - [x] Live dispatch through a real project-main Session: created, Team on,
   preset mounted, brief prompted, `workbench_pool` + `workbench_claim` called,

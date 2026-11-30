@@ -155,3 +155,30 @@ Host and client (manual `/digest` remains available). The scheduler was unit
 tested; its 09:30 run was not live-fired because the local time was before
 09:30. The client dock was not visually verified because the browser bridge is
 still disconnected.
+
+
+## Fifth live run: native subagent + steward commands (2026-12-01)
+
+A smoke card (`Native subagent smoke`, `c_b8207366...`) was created through the
+steward `/create` command and dispatched through `/dispatch`. The project main
+was instructed to delegate rather than run the command itself; it called the
+native `subagent` tool with the fixed `creation-worker` preset.
+
+The worker (`agent-2`, session `17b56703-...`) ran
+`bash -c 'echo native-worker-ok'` and returned `native-worker-ok`. The project
+main received the completion notice and called `workbench_report_done`; the card
+reached `review`.
+
+The steward `/audit` command then showed a visible read-only checklist:
+criteria/requirement/evidence pass, evidence link unknown (summary-only
+evidence), owner decision unknown, verdict `needs-review`. `/accept` moved the
+card to `done`. Tech-radar state: 3 cards, 3 done, 0 open, 0 review.
+
+This verifies:
+
+- native `subagent` + `creation-worker` preset after the `tool-todo` config fix;
+- steward `/create`, `/dispatch`, `/audit`, `/accept`;
+- the supervisor's visible checklist and owner-final rule.
+
+The panel/steward dock still lacks browser visual verification (bridge
+disconnected), and the GitHub remote is not pushed (no auth).
