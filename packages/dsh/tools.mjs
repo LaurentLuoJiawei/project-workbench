@@ -377,6 +377,7 @@ export function registerWorkbenchTools(ctx, { orchestrator, getService, steward 
         throw new WorkbenchError('workbench/invalid-input', `unknown dev action: ${args.action}`)
       },
     }), { when: async ({ agent }) => {
+      if (process.env.WORKBENCH_DEV !== '1') return false
       if (agent?.session?.header?.origin === 'subagent') return false
       if (agent?.session?.header?.agentPreset === 'creation-steward') return false
       if (agent?.session?.header?.agentPreset === 'creation-supervisor') return false

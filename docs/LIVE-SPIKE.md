@@ -243,3 +243,18 @@ so visual verification remains pending.
 
 Also fixed `npm run validate`: with no path it now validates every
 `projects/*.workbench.yaml`; all six pilot manifests are `VALID`.
+
+
+## Final install (2026-12-01, T17)
+
+The temporary `workbench_dev` tool is disabled unless `WORKBENCH_DEV=1`; after
+the final plugin reload the agent tool schema exposed only `workbench_ping`, and
+the live state remained intact:
+
+- tech-radar: 3 cards, all `done`.
+- 70/70 tests passing; all six pilot manifests `VALID`.
+- The final reload disposed the previously live steward/supervisor sessions;
+  the panel buttons recreate them.
+
+The only remaining external steps are pixel/click browser verification (browser
+bridge disconnected) and GitHub push (`gh` not authenticated).

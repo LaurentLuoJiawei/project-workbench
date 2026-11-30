@@ -133,3 +133,5 @@ npm run verify:codex
   clicked through from this agent. The plugin row is active; a page refresh
   should surface “项目工作台” in the sidebar.
 - The product repo (`/Users/luojiawei/Desktop/创作工作台`) was not modified.
+
+- [x] `workbench_dev` disabled by default; T17 installed.
