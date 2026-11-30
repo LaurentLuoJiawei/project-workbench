@@ -127,6 +127,10 @@ export function createRpcHandler(options) {
             expectedVersion: payload.expectedVersion,
           }),
         }
+      case 'supervisor.session': {
+        if (!orchestrator) throw new WorkbenchError('workbench/unavailable', 'orchestrator is unavailable')
+        return { ok: true, value: await orchestrator.ensureSupervisor() }
+      }
       case 'steward.session': {
         if (!orchestrator) throw new WorkbenchError('workbench/unavailable', 'orchestrator is unavailable')
         return { ok: true, value: await orchestrator.ensureSteward() }

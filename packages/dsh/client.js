@@ -390,6 +390,13 @@ window.__ModuleLoader__.load({
             },
             disabled: busy,
           }, '联系管家'),
+          h(Button, {
+            onClick: async () => {
+              const result = await run(() => api.ensureSupervisor())
+              if (result?.sessionId) api.openSession(result.sessionId)
+            },
+            disabled: busy,
+          }, '独立审核'),
           h(Button, { onClick: () => setShowProjectForm(value => !value), disabled: busy }, '＋ 新建项目')),
         error ? h('div', { style: S.error, role: 'alert' }, error) : null,
 
@@ -598,6 +605,7 @@ window.__ModuleLoader__.load({
         resume: projectId => call('project.resume', { projectId }),
         steward: (text, projectId) => call('steward.command', { text, projectId }),
         ensureSteward: () => call('steward.session'),
+        ensureSupervisor: () => call('supervisor.session'),
         digestLatest: () => call('digest.latest'),
         digestList: () => call('digest.list'),
         openSession: sessionId => uiWorkspace?.openSession?.(sessionId),

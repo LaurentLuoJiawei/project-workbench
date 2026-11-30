@@ -5,6 +5,7 @@
  * `when`; the tool bodies also verify the project binding. The real model-facing
  * schemas are declared here, so the model sees only the tools for its role.
  */
+import { auditCard } from '../core/audit.mjs'
 import { WorkbenchError } from '../core/errors.mjs'
 import { randomUUID } from 'node:crypto'
 import { defineWorkbenchTool } from './tool-helper.mjs'
@@ -31,6 +32,7 @@ export function registerWorkbenchTools(ctx, { orchestrator, getService, steward 
       return project !== null
     }
     const stewardOnly = ({ agent }) => agent?.session?.header?.agentPreset === 'creation-steward'
+    const supervisorOnly = ({ agent }) => agent?.session?.header?.agentPreset === 'creation-supervisor'
 
     function sessionInfo(sessionId) {
       const agent = ctx.agents.get(sessionId)
@@ -187,13 +189,43 @@ export function registerWorkbenchTools(ctx, { orchestrator, getService, steward 
     }), { when: stewardOnly })
 
     register(defineWorkbenchTool({
+      name: 'workbench_supervisor',
+      description: 'Supervisor-only read-only audit. List review cards or audit one card; the owner makes the final acceptance decision.',
+      parameters: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          action: { type: 'string', enum: ['review', 'audit'] },
+          cardId: { type: 'string', description: 'For audit: target card id.' },
+        },
+        required: ['action'],
+      },
+      execute: async (args) => {
+        const core = await getService()
+        const snapshot = core.snapshot()
+        const auditOne = card => auditCard({
+          card,
+          project: snapshot.projects.find(project => project.id === card.projectId),
+        })
+        if (args.action === 'audit') {
+          if (!args.cardId) throw new WorkbenchError('workbench/invalid-input', 'cardId is required for audit')
+          return auditOne(core.getCard(args.cardId))
+        }
+        const cards = snapshot.cards
+          .filter(card => card.status === 'review' && !card.archivedAt)
+          .map(auditOne)
+        return { count: cards.length, cards }
+      },
+    }), { when: supervisorOnly })
+
+    register(defineWorkbenchTool({
       name: 'workbench_dev',
       description: '[dev] Phase 1 live spike: seed the tech-radar project/card, dispatch a card to its project main, or read a compact snapshot. Owner/dev only; remove before production.',
       parameters: {
         type: 'object',
         additionalProperties: false,
         properties: {
-          action: { type: 'string', enum: ['seed', 'dispatch', 'snapshot', 'main', 'reset', 'accept', 'reject', 'steward', 'stewardSession', 'stewardPrompt', 'stewardInfo'] },
+          action: { type: 'string', enum: ['seed', 'dispatch', 'snapshot', 'main', 'reset', 'accept', 'reject', 'steward', 'stewardSession', 'stewardPrompt', 'stewardInfo', 'supervisorSession', 'supervisorPrompt', 'supervisorInfo'] },
           cardId: { type: 'string' },
           projectId: { type: 'string' },
           text: { type: 'string' },
@@ -312,6 +344,29 @@ export function registerWorkbenchTools(ctx, { orchestrator, getService, steward 
           if (session && typeof ctx.sessions.flush === 'function') await ctx.sessions.flush(session)
           return { sessionId: result.sessionId, requestId }
         }
+        if (args.action === 'supervisorSession') {
+          const result = await orchestrator.ensureSupervisor()
+          return { ...result, info: sessionInfo(result.sessionId) }
+        }
+        if (args.action === 'supervisorInfo') {
+          const result = await orchestrator.ensureSupervisor()
+          return sessionInfo(result.sessionId)
+        }
+        if (args.action === 'supervisorPrompt') {
+          if (!args.text) throw new WorkbenchError('workbench/invalid-input', 'text is required')
+          const result = await orchestrator.ensureSupervisor()
+          const requestId = randomUUID()
+          await ctx.sessionController.prompt({
+            requestId,
+            sessionId: result.sessionId,
+            mode: 'queue',
+            content: [{ type: 'text', text: args.text }],
+            clientTimeZone: 'Asia/Shanghai',
+          }, AbortSignal.timeout(60_000))
+          const session = ctx.sessions?.get?.(result.sessionId)
+          if (session && typeof ctx.sessions.flush === 'function') await ctx.sessions.flush(session)
+          return { sessionId: result.sessionId, requestId }
+        }
         if (args.action === 'accept' || args.action === 'reject') {
           if (!args.cardId) throw new WorkbenchError('workbench/invalid-input', 'cardId is required')
           const actor = { role: 'owner', id: 'dev' }
@@ -324,6 +379,7 @@ export function registerWorkbenchTools(ctx, { orchestrator, getService, steward 
     }), { when: async ({ agent }) => {
       if (agent?.session?.header?.origin === 'subagent') return false
       if (agent?.session?.header?.agentPreset === 'creation-steward') return false
+      if (agent?.session?.header?.agentPreset === 'creation-supervisor') return false
       return (await orchestrator.projectForSession(agent?.session?.id)) === null
     } })
 

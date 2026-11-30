@@ -305,6 +305,53 @@ export function createOrchestrator(options) {
     return { sessionId, created: true }
   }
 
+  let supervisorSessionId = null
+
+  async function ensureSupervisor() {
+    requireCtx()
+    const preset = 'creation-supervisor'
+    const setup = async agentCtx => {
+      await ctx.agentPresets.mount(agentCtx, preset)
+      agentCtx.tools.restrict({ allow: ['workbench_supervisor', 'workbench_ping'] })
+    }
+    if (supervisorSessionId) {
+      const live = ctx.agents.get(supervisorSessionId)
+      if (live) {
+        await ctx.agentTeams.setEnabled(live, false, AbortSignal.timeout(30_000))
+        return { sessionId: supervisorSessionId, created: false }
+      }
+      try {
+        const handle = await ctx.agents.resume({
+          resumeSessionId: supervisorSessionId,
+          signal: AbortSignal.timeout(60_000),
+          setup,
+        })
+        await ctx.agentTeams.setEnabled(handle.agent, false, AbortSignal.timeout(30_000))
+        return { sessionId: supervisorSessionId, created: false }
+      } catch {
+        supervisorSessionId = null
+      }
+    }
+    const sessionId = idFactory()
+    const agentOptions = routeFrom('deepseek-account/deepseek-v4-pro')
+    const handle = await ctx.agents.create({
+      sessionId,
+      meta: { agentPreset: preset },
+      signal: AbortSignal.timeout(120_000),
+      setup,
+      ...(agentOptions === undefined ? {} : { agentOptions }),
+    })
+    await ctx.agentTeams.setEnabled(handle.agent, false, AbortSignal.timeout(30_000))
+    supervisorSessionId = sessionId
+    if (typeof ctx.sessionController.rename === 'function') {
+      await ctx.sessionController.rename({
+        sessionId,
+        title: '[审核] 项目工作台',
+      }).catch(() => {})
+    }
+    return { sessionId, created: true }
+  }
+
   function projectMainStatus(project) {
     const sessionId = project?.mainSessionId
     if (!sessionId) return { exists: false, live: false, running: false, sessionId: null }
@@ -380,6 +427,7 @@ export function createOrchestrator(options) {
     reportDoneForAgent,
     resetProjectMain,
     ensureSteward,
+    ensureSupervisor,
     projectMainStatus,
     projectMainInfo,
   }

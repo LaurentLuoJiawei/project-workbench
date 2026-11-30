@@ -88,6 +88,58 @@
                   headChars: 4096
                   tailChars: 1024
 
+    - id: preset-creation-supervisor
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: creation-supervisor
+        name: 项目审核 agent
+        description: 独立只读审核 agent；给出可见清单和建议，不做实现、不派单、不验收。
+        order: 52
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |-
+                你是「项目工作台」的独立审核 agent。你是只读的，不是管家，也不是项目主。
+                你的职责：用 workbench_supervisor 查看待验收卡片，逐项核对验收标准、证据、风险和缺口，给出明确的建议。
+                你不能改代码、不能派单、不能联系 worker、不能替用户验收。最终验收永远由 owner 决定。
+                需要用户决定时清楚说明需要什么决定；不要自行扩大范围。
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 32768
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+              write: false
+              edit: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+
     - id: preset-creation-project-main
       name: '@deepseek-ai/dsh-agent-preset'
       config:

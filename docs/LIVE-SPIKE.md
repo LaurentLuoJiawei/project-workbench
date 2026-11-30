@@ -205,3 +205,22 @@ This satisfies the user-facing architecture: the user can talk to the steward
 session; the steward can only act through the workbench tool; project mains own
 worker delegation. The panel has a "联系管家" button that ensures/opens this
 session. Browser visual verification of that button is still pending.
+
+
+## Seventh live run: independent supervisor session (2026-12-01)
+
+A separate `creation-supervisor` Session was created with v4-pro, Team off, and
+the `creation-supervisor` preset. Its global tool view was restricted to
+`workbench_supervisor`/`workbench_ping`; it has no dispatch, accept, subagent or
+browser tools. Session: `4a29fdb9-520e-44b0-900a-4500f01a97d6`
+(`[审核] 项目工作台`).
+
+It called `workbench_supervisor({action:'audit', cardId:...})` on the completed
+smoke card and `workbench_supervisor({action:'review'})` (review count was 0
+because all cards were already done). The audit tool returns the same visible
+checklist as the steward `/audit` command, but the supervisor cannot accept.
+This is the independent read-only reviewer; the owner still makes the final
+decision.
+
+The panel now has both "联系管家" and "独立审核" buttons; browser visual
+verification remains pending because the bridge is disconnected.

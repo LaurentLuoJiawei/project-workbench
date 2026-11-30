@@ -126,6 +126,18 @@ test('dispatch creates a project main, enables Team, prompts and flushes', async
   assert.equal(service.getProject('tech-radar').mainSessionId, result.sessionId)
 })
 
+test('ensureSupervisor creates a read-only v4-pro audit session', async t => {
+  const { orchestrator, created, mounted, restrictions, team, renames } = await setup(t)
+  const result = await orchestrator.ensureSupervisor()
+  assert.equal(result.created, true)
+  assert.equal(created[0].meta.agentPreset, 'creation-supervisor')
+  assert.deepEqual(mounted, ['creation-supervisor'])
+  assert.deepEqual(created[0].agentOptions, { provider: 'deepseek-account', model: 'deepseek-v4-pro' })
+  assert.deepEqual(team, [{ sessionId: result.sessionId, enabled: false }])
+  assert.equal(renames[0].title, '[审核] 项目工作台')
+  assert.deepEqual(restrictions, [{ allow: ['workbench_supervisor', 'workbench_ping'] }])
+})
+
 test('ensureSteward creates a v4-pro steward with Team off and its preset mounted', async t => {
   const { orchestrator, created, mounted, restrictions, team, renames } = await setup(t)
   const result = await orchestrator.ensureSteward()

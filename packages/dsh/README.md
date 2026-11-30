@@ -40,6 +40,7 @@ agent tools exist.
 ## Next
 
 - Steward command dock and a real LLM steward Session (`ensureSteward`) with global tools restricted to the workbench tool.
+- Independent supervisor Session (`ensureSupervisor`) with a read-only audit tool; it cannot accept.
 - Supervisor checklist/audit and digest history UI.
 - `ctx.agents.create` + Team enablement before the first prompt.
 - Native `subagent` roster and Codex provider rows.
