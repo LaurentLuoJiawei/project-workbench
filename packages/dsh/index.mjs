@@ -63,6 +63,7 @@ function registerRpc(ctx, host, orchestrator, extra = {}) {
     getResources: extra.getResources,
     getLatestDigest: extra.getLatestDigest,
     listDigests: extra.listDigests,
+    runDigest: extra.runDigest,
     now: () => new Date().toISOString(),
   })
 
@@ -113,6 +114,7 @@ export function apply(ctx) {
     steward,
     getLatestDigest: () => digestScheduler.getLatest(),
     listDigests: () => digestScheduler.list(),
+    runDigest: () => digestScheduler.force(),
   })
   registerWorkbenchTools(ctx, {
     orchestrator,

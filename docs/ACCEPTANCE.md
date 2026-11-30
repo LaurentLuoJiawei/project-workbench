@@ -18,7 +18,7 @@ Updated: 2026-12-01 (Phase 0 start)
   (`state.get`, project/card create, claim/report/accept/reject/return/cancel),
   and a minimal board UI (project tabs, four columns, create project/card,
   accept/reject, simulated claim/report, pause/resume). 5 RPC tests added.
-- [x] `npm test`: **70/70 passing** (7 protocol + 39 core + 9 RPC + 5 orchestration + 1 tool helper + 3 scheduler/monitor + 2 steward + 2 digest + 1 resource guard + 1 CLI validate = 70).
+- [x] `npm test`: **77/77 passing** (protocol + core + RPC + orchestration + scheduler/monitor + steward/digest + resource guard + CLI validate + session persistence).
 - [x] Agent presets registered and active: `preset-creation-steward`,
   `preset-creation-project-main`, `preset-creation-worker`.
 - [x] `workbench_ping` tool registered and called successfully
@@ -26,8 +26,8 @@ Updated: 2026-12-01 (Phase 0 start)
 - [x] Project-main dispatch orchestration: lazy main session, Team enable,
   rename, prompt + flush, pool/claim/report helpers (unit tested with a fake
   DSH context).
-- [x] `workbench_dev` live-spike tool registered for owner/dev seeding,
-  dispatch, reset, and owner accept/reject; remove before production.
+- [x] `workbench_dev` live-spike tool was used for Phase 1 and is now disabled
+  by default (`WORKBENCH_DEV=1` to enable).
 - [x] Host pool scheduler, resource monitor and `digest.get`/`resources.get` RPC
   added and unit tested.
 - [x] Four Codex provider rows (`workbench-astra/sol/luna/terra`) and corresponding

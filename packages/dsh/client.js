@@ -169,7 +169,9 @@ window.__ModuleLoader__.load({
 
     function CardView({ card, api, run, busy }) {
       const [rejecting, setRejecting] = React.useState(false)
+      const [accepting, setAccepting] = React.useState(false)
       const [note, setNote] = React.useState('')
+      const [acceptNote, setAcceptNote] = React.useState('')
       const [notice, setNotice] = React.useState('')
       const attention = card.attention?.[0]
       const actions = []
@@ -198,7 +200,7 @@ window.__ModuleLoader__.load({
           key: 'accept',
           disabled: busy,
           primary: true,
-          onClick: () => run(() => api.accept(card.id)),
+          onClick: () => setAccepting(value => !value),
         }, '验收'))
         actions.push(h(Button, {
           key: 'reject',
@@ -231,6 +233,28 @@ window.__ModuleLoader__.load({
           : null,
         card.claim ? h('div', { style: S.small }, `claim: ${card.claim.owner}`) : null,
         notice ? h('div', { style: { ...S.small, whiteSpace: 'pre-wrap' } }, notice) : null,
+        accepting
+          ? h('div', { style: { display: 'grid', gap: '6px' } },
+              h('input', {
+                style: { ...S.input, minWidth: 0 },
+                placeholder: '验收备注（可空）',
+                value: acceptNote,
+                onChange: event => setAcceptNote(event.target.value),
+              }),
+              h('div', { style: S.row },
+                h(Button, {
+                  primary: true,
+                  disabled: busy,
+                  onClick: async () => {
+                    const result = await run(() => api.accept(card.id, acceptNote))
+                    if (result) {
+                      setAccepting(false)
+                      setAcceptNote('')
+                    }
+                  },
+                }, '确认验收'),
+                h(Button, { onClick: () => setAccepting(false) }, '取消')))
+          : null,
         rejecting
           ? h('div', { style: { display: 'grid', gap: '6px' } },
               h('input', {
@@ -265,6 +289,7 @@ window.__ModuleLoader__.load({
       const [projectDraft, setProjectDraft] = React.useState({ name: '', cwd: '', acceptance: '', kind: 'agent', visibility: 'normal' })
       const [cardDraft, setCardDraft] = React.useState({ title: '', requirement: '', acceptance: '' })
       const [showSteward, setShowSteward] = React.useState(true)
+      const stewardListRef = React.useRef(null)
       const [latestDigest, setLatestDigest] = React.useState(null)
       const [resources, setResources] = React.useState(null)
       const [stewardInput, setStewardInput] = React.useState('')
@@ -347,6 +372,11 @@ window.__ModuleLoader__.load({
       }, [api, refresh, selectedProject])
       const sendSteward = () => sendStewardText(stewardInput)
 
+      React.useEffect(() => {
+        const element = stewardListRef.current
+        if (element) element.scrollTop = element.scrollHeight
+      }, [stewardMessages])
+
       const createProject = async () => {
         const cwd = projectDraft.cwd.trim()
         const acceptance = projectDraft.acceptance.trim()
@@ -361,7 +391,7 @@ window.__ModuleLoader__.load({
           },
           kind: projectDraft.kind,
           visibility: projectDraft.visibility,
-          adapter: 'dsh',
+          adapter: projectDraft.kind === 'manual' ? 'manual' : 'dsh',
         }))
         if (project) {
           setSelectedId(project.id)
@@ -402,10 +432,18 @@ window.__ModuleLoader__.load({
                 title: (resources.decision?.triggers ?? []).map(item => `${item.metric}=${item.value}`).join(' '),
               }, `资源 ${resources.decision?.level ?? 'unknown'}`)
             : null,
+          busy ? h('span', { style: S.small }, '处理中…') : null,
           h('span', { style: { flex: 1 } }),
           h(Button, { onClick: () => refresh(), disabled: busy }, '刷新'),
           h(Button, { onClick: () => setShowSteward(value => !value), disabled: busy }, showSteward ? '收起管家' : '管家'),
-          h(Button, { onClick: () => sendStewardText('/digest'), disabled: busy }, '日报'),
+          h(Button, {
+            onClick: async () => {
+              const result = await run(() => api.digestRun())
+              if (result?.digest) setLatestDigest(result.digest)
+              else if (result?.reason) setError(`日报未生成：${result.reason}`)
+            },
+            disabled: busy,
+          }, '日报'),
           h(Button, {
             onClick: async () => {
               const result = await run(() => api.ensureSteward())
@@ -484,7 +522,7 @@ window.__ModuleLoader__.load({
 
         snapshot
           ? h('div', { style: S.tabs },
-              snapshot.projects.map(project => h('button', {
+              snapshot.projects.filter(project => project.visibility !== 'masked').map(project => h('button', {
                 key: project.id,
                 type: 'button',
                 onClick: () => setSelectedId(project.id),
@@ -573,8 +611,9 @@ window.__ModuleLoader__.load({
               h('div', { style: { ...S.row, justifyContent: 'space-between' } },
                 h('strong', { style: { fontSize: '14px' } }, '管家指令台'),
                 h(Button, { onClick: () => setShowSteward(false) }, '收起')),
-              h('div', { style: S.small }, '输入命令或自然语言；每个动作都会写入工作台。'),
-              h('div', { style: S.stewardMessages, 'aria-live': 'polite' },
+              h('div', { style: S.small },
+                `输入命令（/status、/digest、/dispatch、/accept…，/help 查看全部）；简短的：状态 / 日报 / 派单 / 验收。目标项目：${selectedProject ? selectedProject.name : '自动（第一个可见项目）'}`),
+              h('div', { style: S.stewardMessages, 'aria-live': 'polite', ref: stewardListRef },
                 stewardMessages.map((message, index) => h('div', {
                   key: `${index}-${message.role}`,
                   style: {
@@ -594,7 +633,8 @@ window.__ModuleLoader__.load({
                   'aria-label': '管家指令',
                   onChange: event => setStewardInput(event.target.value),
                   onKeyDown: event => {
-                    if (event.key === 'Enter' && !event.shiftKey) {
+                    const composing = event.nativeEvent?.isComposing ?? event.isComposing
+                    if (event.key === 'Enter' && !event.shiftKey && !composing) {
                       event.preventDefault()
                       sendSteward()
                     }
@@ -606,7 +646,7 @@ window.__ModuleLoader__.load({
                   onClick: sendSteward,
                 }, '发送')),
               h('div', { style: { ...S.row, marginTop: '8px' } },
-                ['/status', '/digest', '/cards', '/audit', '/accept'].map(command => h(Button, {
+                ['/status', '/digest', '/cards', '/audit', '/accept', '/help'].map(command => h(Button, {
                   key: command,
                   disabled: busy,
                   onClick: () => sendStewardText(command),
@@ -635,7 +675,7 @@ window.__ModuleLoader__.load({
         createProject: project => call('project.create', { project }),
         createCard: card => call('card.create', card),
         dispatch: cardId => call('card.dispatch', { cardId }),
-        accept: cardId => call('card.accept', { cardId, note: 'UI 验收' }),
+        accept: (cardId, note) => call('card.accept', { cardId, note: String(note ?? '').trim() || 'UI 验收' }),
         reject: (cardId, note) => call('card.reject', { cardId, note }),
         cancel: (cardId, mode) => call('card.cancel', { cardId, mode, note: 'UI 取消' }),
         pause: projectId => call('project.pause', { projectId }),
@@ -644,6 +684,7 @@ window.__ModuleLoader__.load({
         ensureSteward: () => call('steward.session'),
         ensureSupervisor: () => call('supervisor.session'),
         digestLatest: () => call('digest.latest'),
+        digestRun: () => call('digest.run'),
         resources: () => call('resources.get'),
         digestList: () => call('digest.list'),
         openSession: sessionId => uiWorkspace?.openSession?.(sessionId),

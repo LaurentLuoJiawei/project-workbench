@@ -180,6 +180,10 @@ export function createRpcHandler(options) {
         const project = service.getProject(target.projectId)
         return { ok: true, value: auditCard({ card: target, project }) }
       }
+      case 'digest.run': {
+        if (!options.runDigest) throw new WorkbenchError('workbench/unavailable', 'digest scheduler is not configured')
+        return { ok: true, value: await options.runDigest() }
+      }
       case 'digest.latest':
         return { ok: true, value: options.getLatestDigest?.() ?? null }
       case 'digest.list':

@@ -20,17 +20,18 @@ Phase 0 scaffold:
 - [x] Codex model verification record (script included, run recorded in `docs/CODEX_MODELS.md`)
 - [x] Astra architecture + 3 aesthetic directions/prototypes (recommendation A)
 - [x] DSH Phase 0 panel/sidebar/RPC/tool spike installed; full contract spike pending
-- [x] Core foundation: store, lifecycle, service; 70 tests passing
+- [x] Core foundation: store, lifecycle, service, pool, resource, digest, audit, steward; 77 tests passing
 - [x] Host RPC integration + minimal project/card board (Phase 1 scaffolding)
 - [x] Agent presets (`creation-steward` / `-project-main` / `-worker`) and project-main dispatch/tools
-- [x] Core + RPC tests: 34 passing
+- [x] Host RPC + integration tests: 77/77 passing (`npm test`)
 - [x] Host pool scheduler + resource monitor + digest RPC
 - [x] four Codex provider rows (Astra/Sol/Luna/Terra) active and exposed as `codex_*` tools
 - [x] initial commit
-- [ ] GitHub remote created/pushed (requires `gh auth login`)
+- [x] GitHub remote created/pushed over SSH (`git@github.com:LaurentLuoJiawei/project-workbench.git`)
 
-The DSH plugin, Pool Scheduler, digest, supervisor and Resource Governor are
-planned in `docs/SPEC.md` and `docs/PLAN.md`; they are not built yet.
+The DSH plugin, Pool Scheduler, Resource Governor, supervisor Session, 09:30
+digest scheduler, steward command dock and Codex provider tools are all built,
+installed and live-verified; see `docs/LIVE-SPIKE.md` and `docs/ACCEPTANCE.md`.
 
 ## Quick start
 
@@ -50,8 +51,8 @@ npm run verify:codex
 ```text
 packages/protocol/   # manifest schema + validator
 packages/cli/        # validate / register (dry-run) / event (envelope)
-packages/core/       # storage, lifecycle, pool, digest, audit, resources (planned)
-packages/dsh/        # DSH Host plugin + Client page + presets (planned)
+packages/core/       # storage, lifecycle, pool, digest, audit, resources, steward
+packages/dsh/        # DSH Host plugin + Client page + presets
 skills/              # workbench-integrate skill for project onboarding
 adapters/            # dsh + manual adapter contracts
 projects/            # project manifests

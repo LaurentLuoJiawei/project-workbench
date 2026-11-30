@@ -41,7 +41,7 @@ The DSH session currently exposes:
 These are DSH LLM routes, not Codex CLI models. Do not mix them in one provider
 config.
 
-## Runtime provider rows (planned)
+## Runtime provider rows (shipped in `packages/dsh/cordis.patch.yml`)
 
 Codex workers are one-shot. Add one `dsh-subagent-codex` row per model with a
 distinct registry name and a PATH that puts `~/.local/bin` first:
@@ -50,15 +50,17 @@ distinct registry name and a PATH that puts `~/.local/bin` first:
 - id: subagent-codex-astra
   name: '@deepseek-ai/dsh-subagent-codex'
   config:
-    name: codex-astra
+    providerName: workbench-astra
     model: gpt-6.2-astra
     permissionMode: never
     env:
       PATH: /Users/luojiawei/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 ```
 
-Repeat for `codex-sol` (`gpt-6.2-sol`), `codex-luna` (`gpt-5.6-luna`), and
-`codex-terra` (`gpt-6.1-terra`). The existing profile row uses
+Repeat for `workbench-sol` (`gpt-6.2-sol`), `workbench-luna` (`gpt-5.6-luna`),
+and `workbench-terra` (`gpt-6.1-terra`). The corresponding `tool-subagent`
+rows need `maxDepth: provider-managed` because external providers cannot
+enforce depth. The existing profile row uses
 `codex-auto-review` and fnm 0.142.5; do not reuse it for these models.
 
 ## Re-run
