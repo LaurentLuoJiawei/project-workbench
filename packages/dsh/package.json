@@ -13,6 +13,8 @@
   "files": [
     "index.mjs",
     "client.js",
+    "host-service.mjs",
+    "rpc.mjs",
     "cordis.patch.yml",
     "README.md"
   ],

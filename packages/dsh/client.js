@@ -1,8 +1,12 @@
 /**
- * project-workbench DSH Phase 0 spike (client half).
+ * project-workbench DSH client (Phase 1 minimal board).
  *
- * Plain JS on purpose: no build step for the spike. React comes from the DSH
- * client module table via the loader `require`.
+ * Plain JS on purpose: no build step yet. React comes from the DSH client
+ * module table via the loader `require`.
+ *
+ * The "simulate claim/report" actions are temporary so the core/RPC/UI can be
+ * exercised before the steward/project-main agent tools land. They are labeled
+ * in the UI and will be replaced by agent-driven transitions.
  */
 window.__ModuleLoader__.load({
   id: 'dsh-project-workbench',
@@ -10,11 +14,123 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const module = { exports: {} }
     const exports = module.exports
+    const h = React.createElement
 
     const PANEL_KEY = 'project-workbench'
+    const COLUMNS = [
+      { id: 'todo', label: '待办' },
+      { id: 'in_progress', label: '进行中' },
+      { id: 'review', label: '待验收' },
+      { id: 'done', label: '已完成' },
+    ]
+
+    const S = {
+      page: {
+        padding: '20px 24px 40px',
+        height: '100%',
+        overflow: 'auto',
+        fontFamily: 'var(--dsh-font-family-sans, sans-serif)',
+        color: 'var(--dsw-alias-text-primary, inherit)',
+      },
+      row: { display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' },
+      title: { fontSize: '22px', margin: 0 },
+      small: { fontSize: '12px', opacity: 0.65 },
+      tabs: {
+        display: 'flex',
+        gap: '6px',
+        overflowX: 'auto',
+        padding: '10px 0',
+        marginTop: '12px',
+        borderBottom: '1px solid var(--dsw-alias-separator, rgba(127,127,127,.25))',
+      },
+      tab: {
+        border: '1px solid transparent',
+        background: 'transparent',
+        color: 'inherit',
+        borderRadius: '8px',
+        padding: '7px 10px',
+        cursor: 'pointer',
+        whiteSpace: 'nowrap',
+        fontSize: '13px',
+      },
+      tabActive: {
+        border: '1px solid var(--dsw-alias-separator, rgba(127,127,127,.3))',
+        background: 'var(--dsw-alias-bg-layer-2, rgba(127,127,127,.08))',
+      },
+      panel: {
+        border: '1px solid var(--dsw-alias-separator, rgba(127,127,127,.25))',
+        borderRadius: '12px',
+        padding: '12px',
+        marginTop: '12px',
+        background: 'var(--dsw-alias-bg-layer-1, transparent)',
+      },
+      formRow: { display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' },
+      input: {
+        padding: '7px 9px',
+        borderRadius: '7px',
+        border: '1px solid var(--dsw-alias-separator, rgba(127,127,127,.3))',
+        background: 'var(--dsw-alias-bg-layer-1, transparent)',
+        color: 'inherit',
+        fontSize: '13px',
+        minWidth: '180px',
+      },
+      board: {
+        display: 'grid',
+        gridTemplateColumns: 'repeat(4, minmax(220px, 1fr))',
+        gap: '12px',
+        alignItems: 'start',
+        minWidth: '940px',
+        marginTop: '12px',
+      },
+      column: {
+        border: '1px solid var(--dsw-alias-separator, rgba(127,127,127,.25))',
+        borderRadius: '12px',
+        padding: '10px',
+        background: 'var(--dsw-alias-bg-layer-1, transparent)',
+        minHeight: '160px',
+      },
+      card: {
+        border: '1px solid var(--dsw-alias-separator, rgba(127,127,127,.22))',
+        borderRadius: '10px',
+        padding: '10px',
+        marginTop: '8px',
+        background: 'var(--dsw-alias-bg-layer-2, rgba(127,127,127,.06))',
+        display: 'grid',
+        gap: '6px',
+      },
+      attention: {
+        fontSize: '11px',
+        borderRadius: '999px',
+        padding: '2px 7px',
+        border: '1px solid var(--dsw-alias-separator, rgba(127,127,127,.3))',
+        alignSelf: 'start',
+      },
+      error: { color: 'var(--dsw-alias-text-error, #b42318)', fontSize: '13px', marginTop: '8px' },
+      muted: { opacity: 0.62, fontSize: '12px' },
+    }
+
+    function Button({ children, onClick, disabled, primary }) {
+      return h('button', {
+        type: 'button',
+        onClick,
+        disabled,
+        style: {
+          padding: '6px 10px',
+          borderRadius: '7px',
+          border: '1px solid var(--dsw-alias-separator, rgba(127,127,127,.3))',
+          background: primary
+            ? 'var(--dsw-alias-bg-accent, rgba(80,120,220,.18))'
+            : 'var(--dsw-alias-bg-layer-1, transparent)',
+          color: 'inherit',
+          cursor: disabled ? 'not-allowed' : 'pointer',
+          fontSize: '12px',
+          opacity: disabled ? 0.55 : 1,
+        },
+      }, children)
+    }
 
     function WorkbenchIcon({ size = 16 } = {}) {
-      return React.createElement('svg', {
+      return h('svg', {
         width: size,
         height: size,
         viewBox: '0 0 16 16',
@@ -26,141 +142,331 @@ window.__ModuleLoader__.load({
         'aria-hidden': 'true',
         focusable: 'false',
       },
-      React.createElement('rect', { x: 1.8, y: 2.6, width: 3.4, height: 10.8, rx: 1 }),
-      React.createElement('rect', { x: 6.3, y: 2.6, width: 3.4, height: 6.6, rx: 1 }),
-      React.createElement('rect', { x: 10.8, y: 2.6, width: 3.4, height: 8.6, rx: 1 }))
+      h('rect', { x: 1.8, y: 2.6, width: 3.4, height: 10.8, rx: 1 }),
+      h('rect', { x: 6.3, y: 2.6, width: 3.4, height: 6.6, rx: 1 }),
+      h('rect', { x: 10.8, y: 2.6, width: 3.4, height: 8.6, rx: 1 }))
+    }
+
+    function Field({ label, children }) {
+      return h('label', { style: { display: 'grid', gap: '3px', fontSize: '12px' } },
+        h('span', { style: S.small }, label),
+        children)
+    }
+
+    function CardView({ card, api, run, busy }) {
+      const [rejecting, setRejecting] = React.useState(false)
+      const [note, setNote] = React.useState('')
+      const attention = card.attention?.[0]
+      const actions = []
+
+      if (card.status === 'todo') {
+        actions.push(h(Button, {
+          key: 'claim',
+          disabled: busy,
+          onClick: () => run(() => api.claim(card.id)),
+        }, '模拟领取'))
+      }
+      if (card.status === 'in_progress') {
+        actions.push(h(Button, {
+          key: 'report',
+          disabled: busy || !card.currentDispatchId,
+          onClick: () => run(() => api.report(card.id, card.currentDispatchId)),
+        }, '模拟汇报'))
+      }
+      if (card.status === 'review') {
+        actions.push(h(Button, {
+          key: 'accept',
+          disabled: busy,
+          primary: true,
+          onClick: () => run(() => api.accept(card.id)),
+        }, '验收'))
+        actions.push(h(Button, {
+          key: 'reject',
+          disabled: busy,
+          onClick: () => setRejecting(value => !value),
+        }, '打回'))
+      }
+      if (card.status !== 'done' && !card.archivedAt) {
+        actions.push(h(Button, {
+          key: 'cancel',
+          disabled: busy,
+          onClick: () => {
+            if (window.confirm('取消并回流到待办？')) run(() => api.cancel(card.id, 'return'))
+          },
+        }, '取消回流'))
+      }
+
+      return h('div', { style: S.card },
+        h('div', { style: { ...S.row, justifyContent: 'space-between', gap: '6px' } },
+          h('strong', { style: { fontSize: '13px', lineHeight: 1.35 } }, card.title),
+          h('span', { style: S.small }, card.priority)),
+        h('div', { style: { ...S.row, gap: '6px' } },
+          h('span', { style: S.small }, `#${card.id.slice(0, 8)}`),
+          card.attempt > 0 ? h('span', { style: S.small }, `尝试 ${card.attempt}`) : null,
+          card.returnCount > 0 ? h('span', { style: S.small }, `退回 ${card.returnCount}`) : null),
+        attention ? h('span', { style: S.attention, title: attention.reason }, `需要你 · ${attention.kind}`) : null,
+        card.requirement ? h('div', { style: { fontSize: '12px', opacity: 0.8, lineHeight: 1.4 } }, card.requirement) : null,
+        card.acceptance?.length
+          ? h('div', { style: S.small }, `验收：${card.acceptance.map(item => item.criteria).join('；')}`)
+          : null,
+        card.claim ? h('div', { style: S.small }, `claim: ${card.claim.owner}`) : null,
+        rejecting
+          ? h('div', { style: { display: 'grid', gap: '6px' } },
+              h('input', {
+                style: { ...S.input, minWidth: 0 },
+                placeholder: '打回原因（必填）',
+                value: note,
+                onChange: event => setNote(event.target.value),
+              }),
+              h('div', { style: S.row },
+                h(Button, {
+                  disabled: busy || note.trim().length === 0,
+                  onClick: async () => {
+                    const result = await run(() => api.reject(card.id, note))
+                    if (result) {
+                      setRejecting(false)
+                      setNote('')
+                    }
+                  },
+                }, '确认打回'),
+                h(Button, { onClick: () => setRejecting(false) }, '取消')))
+          : null,
+        actions.length ? h('div', { style: { ...S.row, marginTop: '2px' } }, actions) : null)
     }
 
     function WorkbenchPanel({ api }) {
-      const [state, setState] = React.useState({ status: 'idle' })
-      const [diag, setDiag] = React.useState({ status: 'idle' })
-      const ping = React.useCallback(async () => {
-        setState({ status: 'running' })
+      const [snapshot, setSnapshot] = React.useState(null)
+      const [selectedId, setSelectedId] = React.useState(null)
+      const [error, setError] = React.useState(null)
+      const [busy, setBusy] = React.useState(false)
+      const [showProjectForm, setShowProjectForm] = React.useState(false)
+      const [showCardForm, setShowCardForm] = React.useState(false)
+      const [projectDraft, setProjectDraft] = React.useState({ name: '', kind: 'agent', visibility: 'normal' })
+      const [cardDraft, setCardDraft] = React.useState({ title: '', requirement: '', acceptance: '' })
+
+      const refresh = React.useCallback(async (silent = false) => {
+        if (!silent) setBusy(true)
         try {
-          const value = await api.ping()
-          setState({ status: 'ok', value })
-        } catch (error) {
-          setState({ status: 'error', message: String(error?.message ?? error) })
-        }
-      }, [api])
-      const checkDiag = React.useCallback(async () => {
-        setDiag({ status: 'running' })
-        try {
-          const value = await api.diag()
-          setDiag({ status: 'ok', value })
-        } catch (error) {
-          setDiag({ status: 'error', message: String(error?.message ?? error) })
+          const value = await api.state()
+          setSnapshot(value)
+          setSelectedId(current => value.projects.some(project => project.id === current)
+            ? current
+            : (value.projects[0]?.id ?? null))
+          setError(null)
+        } catch (cause) {
+          setError(String(cause?.message ?? cause))
+        } finally {
+          if (!silent) setBusy(false)
         }
       }, [api])
 
-      return React.createElement('div', {
-        style: {
-          padding: '28px 32px',
-          maxWidth: '920px',
-          margin: '0 auto',
-          color: 'var(--dsw-alias-text-primary, inherit)',
-          fontFamily: 'var(--dsh-font-family-sans, sans-serif)',
-        },
-      },
-      React.createElement('h1', { style: { fontSize: '24px', margin: '0 0 8px' } }, '项目工作台'),
-      React.createElement('p', { style: { margin: '0 0 24px', opacity: 0.75 } },
-        'Phase 0 契约 spike：主面板 + 侧栏入口 + Host RPC + workbench_ping 工具。'),
-      React.createElement('div', {
-        style: {
-          border: '1px solid var(--dsw-alias-separator, rgba(127,127,127,.25))',
-          borderRadius: '12px',
-          padding: '20px',
-          display: 'grid',
-          gap: '12px',
-        },
-      },
-      React.createElement('div', { style: { fontWeight: 600 } }, 'Host RPC'),
-      React.createElement('button', {
-        type: 'button',
-        onClick: ping,
-        disabled: state.status === 'running',
-        style: {
-          justifySelf: 'start',
-          padding: '8px 14px',
-          borderRadius: '8px',
-          border: '1px solid var(--dsw-alias-separator, rgba(127,127,127,.3))',
-          background: 'var(--dsw-alias-bg-layer-1, transparent)',
-          color: 'inherit',
-          cursor: state.status === 'running' ? 'wait' : 'pointer',
-        },
-      }, state.status === 'running' ? '测试中…' : '测试 Host RPC'),
-      state.status === 'ok'
-        ? React.createElement('pre', {
-            style: {
-              margin: 0,
-              padding: '12px',
-              borderRadius: '8px',
-              background: 'var(--dsw-alias-bg-layer-2, rgba(127,127,127,.08))',
-              overflow: 'auto',
-              fontSize: '12px',
-            },
-          }, JSON.stringify(state.value, null, 2))
-        : null,
-      state.status === 'error'
-        ? React.createElement('div', { style: { color: 'var(--dsw-alias-text-error, #b42318)' } }, state.message)
-        : null,
-      React.createElement('div', { style: { height: '1px', background: 'var(--dsw-alias-separator, rgba(127,127,127,.2))' } }),
-      React.createElement('div', { style: { fontWeight: 600 } }, 'DSH 能力矩阵'),
-      React.createElement('button', {
-        type: 'button',
-        onClick: checkDiag,
-        disabled: diag.status === 'running',
-        style: {
-          justifySelf: 'start',
-          padding: '8px 14px',
-          borderRadius: '8px',
-          border: '1px solid var(--dsw-alias-separator, rgba(127,127,127,.3))',
-          background: 'var(--dsw-alias-bg-layer-1, transparent)',
-          color: 'inherit',
-          cursor: diag.status === 'running' ? 'wait' : 'pointer',
-        },
-      }, diag.status === 'running' ? '检查中…' : '检查 DSH 能力'),
-      diag.status === 'ok'
-        ? React.createElement('pre', {
-            style: {
-              margin: 0,
-              padding: '12px',
-              borderRadius: '8px',
-              background: 'var(--dsw-alias-bg-layer-2, rgba(127,127,127,.08))',
-              overflow: 'auto',
-              fontSize: '12px',
-            },
-          }, JSON.stringify(diag.value, null, 2))
-        : null,
-      diag.status === 'error'
-        ? React.createElement('div', { style: { color: 'var(--dsw-alias-text-error, #b42318)' } }, diag.message)
-        : null),
-      React.createElement('p', { style: { marginTop: '20px', fontSize: '12px', opacity: 0.6 } },
-        'Phase 1 将替换为项目 tabs、四列看板、管家指令台、supervisor 与 digest。'))
+      React.useEffect(() => {
+        refresh()
+        const timer = setInterval(() => refresh(true), 5000)
+        return () => clearInterval(timer)
+      }, [refresh])
+
+      const run = React.useCallback(async (action) => {
+        setBusy(true)
+        setError(null)
+        try {
+          const result = await action()
+          await refresh(true)
+          return result
+        } catch (cause) {
+          setError(String(cause?.message ?? cause))
+          return null
+        } finally {
+          setBusy(false)
+        }
+      }, [refresh])
+
+      const selectedProject = snapshot?.projects.find(project => project.id === selectedId) ?? null
+      const cards = snapshot?.cards.filter(card => card.projectId === selectedId && !card.archivedAt) ?? []
+      const byStatus = Object.fromEntries(COLUMNS.map(column => [
+        column.id,
+        cards.filter(card => card.status === column.id),
+      ]))
+
+      const createProject = async () => {
+        const project = await run(() => api.createProject({
+          name: projectDraft.name.trim(),
+          kind: projectDraft.kind,
+          visibility: projectDraft.visibility,
+          adapter: 'dsh',
+        }))
+        if (project) {
+          setSelectedId(project.id)
+          setShowProjectForm(false)
+          setProjectDraft({ name: '', kind: 'agent', visibility: 'normal' })
+        }
+      }
+
+      const createCard = async () => {
+        if (!selectedProject) return
+        const acceptanceText = cardDraft.acceptance.trim()
+        const card = await run(() => api.createCard({
+          projectId: selectedProject.id,
+          title: cardDraft.title.trim(),
+          requirement: cardDraft.requirement.trim(),
+          acceptance: acceptanceText
+            ? [{ id: 'a1', criteria: acceptanceText }]
+            : [],
+        }))
+        if (card) {
+          setShowCardForm(false)
+          setCardDraft({ title: '', requirement: '', acceptance: '' })
+        }
+      }
+
+      return h('div', { style: S.page },
+        h('div', { style: S.row },
+          h('h1', { style: S.title }, '项目工作台'),
+          h('span', { style: S.small }, 'Phase 1 · 本地'),
+          h('span', { style: { flex: 1 } }),
+          h(Button, { onClick: () => refresh(), disabled: busy }, '刷新'),
+          h(Button, { onClick: () => setShowProjectForm(value => !value), disabled: busy }, '＋ 新建项目')),
+        error ? h('div', { style: S.error, role: 'alert' }, error) : null,
+
+        showProjectForm
+          ? h('div', { style: S.panel },
+              h('div', { style: S.formRow },
+                h(Field, { label: '项目名' },
+                  h('input', {
+                    style: S.input,
+                    value: projectDraft.name,
+                    placeholder: '例如：热点追踪',
+                    onChange: event => setProjectDraft({ ...projectDraft, name: event.target.value }),
+                  })),
+                h(Field, { label: 'kind' },
+                  h('select', {
+                    style: S.input,
+                    value: projectDraft.kind,
+                    onChange: event => setProjectDraft({ ...projectDraft, kind: event.target.value }),
+                  }, h('option', { value: 'agent' }, 'agent'), h('option', { value: 'hybrid' }, 'hybrid'), h('option', { value: 'manual' }, 'manual'))),
+                h(Field, { label: 'visibility' },
+                  h('select', {
+                    style: S.input,
+                    value: projectDraft.visibility,
+                    onChange: event => setProjectDraft({ ...projectDraft, visibility: event.target.value }),
+                  }, h('option', { value: 'normal' }, 'normal'), h('option', { value: 'masked' }, 'masked'), h('option', { value: 'muted' }, 'muted'))),
+                h(Button, {
+                  primary: true,
+                  disabled: busy || projectDraft.name.trim().length === 0,
+                  onClick: createProject,
+                }, '创建项目')))
+          : null,
+
+        snapshot
+          ? h('div', { style: S.tabs },
+              snapshot.projects.map(project => h('button', {
+                key: project.id,
+                type: 'button',
+                onClick: () => setSelectedId(project.id),
+                style: { ...S.tab, ...(project.id === selectedId ? S.tabActive : {}) },
+              }, `${project.name} · ${project.work?.total ?? 0}`)))
+          : h('div', { style: S.muted, role: 'status' }, '读取中…'),
+
+        !snapshot
+          ? null
+          : !selectedProject
+            ? h('div', { style: S.panel },
+                h('div', { style: { fontSize: '14px', marginBottom: '6px' } }, '还没有项目'),
+                h('div', { style: S.muted }, '点右上角「＋ 新建项目」开始。'))
+            : h('div', null,
+                h('div', { style: { ...S.row, marginTop: '12px' } },
+                  h('strong', { style: { fontSize: '16px' } }, selectedProject.name),
+                  h('span', { style: S.small }, selectedProject.state),
+                  h('span', { style: S.small }, selectedProject.visibility),
+                  h('span', { style: { flex: 1 } }),
+                  h(Button, { onClick: () => setShowCardForm(value => !value), disabled: busy }, '＋ 新建卡片'),
+                  h(Button, {
+                    disabled: busy,
+                    onClick: () => run(() => selectedProject.state === 'paused'
+                      ? api.resume(selectedProject.id)
+                      : api.pause(selectedProject.id)),
+                  }, selectedProject.state === 'paused' ? '恢复' : '暂停')),
+                h('div', { style: { ...S.row, marginTop: '6px' } },
+                  COLUMNS.map(column => h('span', { key: column.id, style: S.small },
+                    `${column.label} ${selectedProject.work?.[column.id] ?? 0}`))),
+                h('div', { style: S.small },
+                  'Phase 1 演示：卡片上的「模拟领取/模拟汇报」暂代主 agent，下一阶段由管家/项目主触发。'),
+
+                showCardForm
+                  ? h('div', { style: S.panel },
+                      h('div', { style: { display: 'grid', gap: '8px' } },
+                        h(Field, { label: '标题' },
+                          h('input', {
+                            style: S.input,
+                            value: cardDraft.title,
+                            onChange: event => setCardDraft({ ...cardDraft, title: event.target.value }),
+                          })),
+                        h(Field, { label: '需求' },
+                          h('textarea', {
+                            style: { ...S.input, minHeight: '64px', resize: 'vertical' },
+                            value: cardDraft.requirement,
+                            onChange: event => setCardDraft({ ...cardDraft, requirement: event.target.value }),
+                          })),
+                        h(Field, { label: '验收标准（一行）' },
+                          h('input', {
+                            style: S.input,
+                            value: cardDraft.acceptance,
+                            onChange: event => setCardDraft({ ...cardDraft, acceptance: event.target.value }),
+                          })),
+                        h('div', { style: S.row },
+                          h(Button, {
+                            primary: true,
+                            disabled: busy || cardDraft.title.trim().length === 0,
+                            onClick: createCard,
+                          }, '创建卡片'),
+                          h(Button, { onClick: () => setShowCardForm(false) }, '取消'))))
+                  : null,
+
+                h('div', { style: { overflowX: 'auto' } },
+                  h('div', { style: S.board },
+                    COLUMNS.map(column => h('section', { key: column.id, style: S.column },
+                      h('div', { style: { ...S.row, justifyContent: 'space-between' } },
+                        h('strong', { style: { fontSize: '13px' } }, column.label),
+                        h('span', { style: S.small }, String(byStatus[column.id].length))),
+                      byStatus[column.id].length === 0
+                        ? h('div', { style: { ...S.muted, marginTop: '10px' } }, '暂无')
+                        : byStatus[column.id].map(card => h(CardView, {
+                            key: card.id,
+                            card,
+                            api,
+                            run,
+                            busy,
+                          })))))))
+      )
     }
 
     function createApi(ctx) {
+      async function call(method, payload = {}) {
+        const result = await ctx.connection.rpc.call('/api', 'project-workbench', { method, payload })
+        if (!result || result.ok !== true) {
+          const error = new Error(result?.error?.message ?? 'project-workbench RPC failed')
+          error.code = result?.error?.code ?? 'workbench/rpc-failed'
+          error.details = result?.error?.details ?? {}
+          throw error
+        }
+        return result.value
+      }
       return {
-        async ping() {
-          const result = await ctx.connection.rpc.call('/api', 'project-workbench', {
-            method: 'ping',
-            payload: {},
-          })
-          if (!result || result.ok !== true) {
-            throw new Error(result?.error?.message ?? 'project-workbench RPC failed')
-          }
-          return result.value
-        },
-        async diag() {
-          const result = await ctx.connection.rpc.call('/api', 'project-workbench', {
-            method: 'diag',
-            payload: {},
-          })
-          if (!result || result.ok !== true) {
-            throw new Error(result?.error?.message ?? 'project-workbench diag failed')
-          }
-          return result.value
-        },
+        state: () => call('state.get'),
+        createProject: project => call('project.create', { project }),
+        createCard: card => call('card.create', card),
+        claim: cardId => call('card.claim', { cardId }),
+        report: (cardId, dispatchId) => call('card.report', {
+          cardId,
+          dispatchId,
+          evidence: [{ id: 'ui-report', label: 'Phase 1 UI 模拟汇报' }],
+          note: 'Phase 1 UI 模拟汇报',
+        }),
+        accept: cardId => call('card.accept', { cardId, note: 'UI 验收' }),
+        reject: (cardId, note) => call('card.reject', { cardId, note }),
+        cancel: (cardId, mode) => call('card.cancel', { cardId, mode, note: 'UI 取消' }),
+        pause: projectId => call('project.pause', { projectId }),
+        resume: projectId => call('project.resume', { projectId }),
       }
     }
 
@@ -172,7 +478,7 @@ window.__ModuleLoader__.load({
         const stopMain = ctx.slots.inject('main', () => ctx.slots.register({
           name: 'main',
           key: PANEL_KEY,
-        }, () => React.createElement(WorkbenchPanel, { api })))
+        }, () => h(WorkbenchPanel, { api })))
 
         const stopSidebar = ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
           name: 'sidebar.panellist',

@@ -1,0 +1,130 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { createRpcHandler } from '../packages/dsh/rpc.mjs'
+import { createWorkbenchHost } from '../packages/dsh/host-service.mjs'
+
+const NOW = '2026-12-01T00:00:00.000Z'
+
+async function setup(t) {
+  const dir = await mkdtemp(join(tmpdir(), 'workbench-rpc-'))
+  const host = createWorkbenchHost({
+    statePath: join(dir, 'state.json'),
+    clock: () => NOW,
+  })
+  const handler = createRpcHandler({
+    getService: () => host.getService(),
+    getCapabilities: () => ({ protocol: 'workbench/v1', services: { ok: true } }),
+  })
+  t.after(async () => {
+    await host.close().catch(() => {})
+    await rm(dir, { recursive: true, force: true })
+  })
+  return { handler, host }
+}
+
+async function call(handler, method, payload = {}) {
+  const request = new Request('http://127.0.0.1/api/project-workbench', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      type: 'client-request',
+      rpcId: 'r1',
+      method: 'project-workbench',
+      payload: { method, payload },
+    }),
+  })
+  const response = await handler(request)
+  assert.equal(response.status, 200)
+  return response.json()
+}
+
+test('ping, diag, and state.get are available without a project', async t => {
+  const { handler } = await setup(t)
+  const ping = await call(handler, 'ping')
+  assert.equal(ping.result.ok, true)
+  assert.equal(ping.result.value.protocol, 'workbench/v1')
+
+  const diag = await call(handler, 'diag')
+  assert.equal(diag.result.value.services.ok, true)
+
+  const state = await call(handler, 'state.get')
+  assert.equal(state.result.ok, true)
+  assert.deepEqual(state.result.value.projects, [])
+  assert.deepEqual(state.result.value.cards, [])
+})
+
+test('creates a project/card and runs the simulated main flow to acceptance', async t => {
+  const { handler } = await setup(t)
+  const project = await call(handler, 'project.create', {
+    project: {
+      id: 'tech-radar',
+      name: 'Tech Radar',
+      kind: 'agent',
+      adapter: 'dsh',
+      visibility: 'normal',
+      repo: '/tmp/tech-radar',
+    },
+  })
+  assert.equal(project.result.ok, true)
+  assert.equal(project.result.value.id, 'tech-radar')
+
+  const card = await call(handler, 'card.create', {
+    projectId: 'tech-radar',
+    title: 'Evidence check',
+    requirement: 'Verify the top story',
+    acceptance: [{ id: 'a1', criteria: 'evidence exists' }],
+  })
+  assert.equal(card.result.ok, true)
+  assert.equal(card.result.value.status, 'todo')
+
+  const claimed = await call(handler, 'card.claim', { cardId: card.result.value.id, dispatchId: 'd1' })
+  assert.equal(claimed.result.value.card.status, 'in_progress')
+  assert.equal(claimed.result.value.dispatch.id, 'd1')
+
+  const reported = await call(handler, 'card.report', {
+    cardId: card.result.value.id,
+    dispatchId: 'd1',
+    evidence: [{ id: 'e1', label: 'report.json' }],
+    note: 'ready for review',
+  })
+  assert.equal(reported.result.value.status, 'review')
+
+  const accepted = await call(handler, 'card.accept', {
+    cardId: card.result.value.id,
+    note: 'looks good',
+  })
+  assert.equal(accepted.result.value.status, 'done')
+
+  const state = await call(handler, 'state.get')
+  assert.equal(state.result.value.projects[0].work.done, 1)
+  assert.equal(state.result.value.dispatches[0].status, 'accepted')
+})
+
+test('rejects malformed envelopes and unknown methods with stable codes', async t => {
+  const { handler } = await setup(t)
+  const malformed = await handler(new Request('http://127.0.0.1/api/project-workbench', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ type: 'client-request', rpcId: 'x', method: 'other', payload: {} }),
+  }))
+  const malformedBody = await malformed.json()
+  assert.equal(malformedBody.result.ok, false)
+  assert.equal(malformedBody.result.error.code, 'workbench/bad-request')
+  assert.equal(typeof malformedBody.result.error.details, 'object')
+
+  const unknown = await call(handler, 'nope')
+  assert.equal(unknown.result.ok, false)
+  assert.equal(unknown.result.error.code, 'workbench/unknown-method')
+  assert.equal(unknown.result.error.details.method, 'nope')
+})
+
+test('maps service errors with details', async t => {
+  const { handler } = await setup(t)
+  const missing = await call(handler, 'card.claim', { cardId: 'missing' })
+  assert.equal(missing.result.ok, false)
+  assert.equal(missing.result.error.code, 'workbench/card-not-found')
+  assert.equal(missing.result.error.details.cardId, 'missing')
+})

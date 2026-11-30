@@ -1,26 +1,21 @@
 /**
- * project-workbench DSH Phase 0 spike (host half).
+ * project-workbench DSH Phase 0/1 host half.
  *
- * Verifies the public surfaces we rely on:
+ * Verifies and exposes:
  * - connection.fetch.register exact route
  * - a client-callable JSON-RPC envelope with code/message/details errors
+ * - the core WorkbenchService (projects, cards, claims, review)
  * - a small workbench_ping tool
  *
- * The real Host service, storage, pool and supervisor arrive in Phase 1.
+ * Role-scoped agent tools, presets, pool scheduler and supervisor arrive next.
  */
+import { createRpcHandler } from './rpc.mjs'
+import { createWorkbenchHost } from './host-service.mjs'
+
 const RPC_PATH = '/api/project-workbench'
-const RPC_ENDPOINT = 'project-workbench'
 
 export const name = 'project-workbench'
 export const inject = ['connection']
-
-function reply(rpcId, result) {
-  return Response.json({ type: 'server-response', rpcId, result })
-}
-
-function fail(rpcId, code, message) {
-  return reply(rpcId, { ok: false, error: { code, message, details: {} } })
-}
 
 function hasMethod(value, name) {
   return typeof value?.[name] === 'function'
@@ -56,55 +51,31 @@ function registerRpc(ctx) {
     return
   }
 
-  ctx.effect(() => register.call(ctx.connection.fetch, {
-    path: RPC_PATH,
-    methods: ['POST'],
-    requestBody: 'buffered',
-    async fetch(request) {
-      if (request.method !== 'POST') return new Response('method not allowed', { status: 405 })
-      const contentType = request.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase()
-      if (contentType !== 'application/json') return new Response('content type must be application/json', { status: 415 })
+  const host = createWorkbenchHost()
+  const handler = createRpcHandler({
+    getService: () => host.getService(),
+    getCapabilities: () => capabilities(ctx),
+  })
 
-      let message
-      try {
-        message = await request.json()
-      } catch {
-        return new Response('body is not JSON', { status: 400 })
-      }
-
-      const rpcId = typeof message?.rpcId === 'string' ? message.rpcId : 'invalid-request'
-      if (message?.type !== 'client-request' || message?.method !== RPC_ENDPOINT
-        || !message.payload || typeof message.payload !== 'object') {
-        return fail(rpcId, 'workbench/bad-request', 'invalid project-workbench request')
-      }
-
-      const call = message.payload
-      if (call.method === 'ping') {
-        return reply(rpcId, {
-          ok: true,
-          value: {
-            ok: true,
-            pid: process.pid,
-            at: new Date().toISOString(),
-            protocol: 'workbench/v1',
-          },
-        })
-      }
-
-      if (call.method === 'diag') {
-        return reply(rpcId, { ok: true, value: capabilities(ctx) })
-      }
-
-      return fail(rpcId, 'workbench/unknown-method', `unknown method: ${String(call.method)}`)
-    },
-  }), 'project-workbench: rpc route')
+  ctx.effect(() => {
+    const dispose = register.call(ctx.connection.fetch, {
+      path: RPC_PATH,
+      methods: ['POST'],
+      requestBody: 'buffered',
+      fetch: handler,
+    })
+    return () => {
+      dispose?.()
+      void host.close()
+    }
+  }, 'project-workbench: rpc route')
 }
 
 function registerTools(ctx) {
   ctx.inject(['tools'], (toolCtx) => {
     toolCtx.effect(() => toolCtx.tools.register({
       name: 'workbench_ping',
-      description: 'Phase 0 project-workbench health check. Returns protocol and host time.',
+      description: 'project-workbench health check. Returns protocol and host time.',
       parameters: {
         type: 'object',
         additionalProperties: false,

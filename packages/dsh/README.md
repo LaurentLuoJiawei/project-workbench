@@ -1,20 +1,29 @@
 # @project-workbench/dsh
 
-Planned DSH bundle (Phase 0 contract spike → Phase 1):
+DSH adapter for project-workbench.
 
-- `index.mjs` — Host plugin: RPC route, tools, hooks, scheduler, resource governor.
-- `client.js` — `main` panel + `sidebar.panellist` registration.
-- `cordis.patch.yml` — host rows + 4 presets (steward / project-main / worker /
+## Current (Phase 0/1)
+
+- `index.mjs` — Host plugin: registers `/api/project-workbench` and
+  `workbench_ping`; lazily opens the core `WorkbenchService` under
+  `$DSH_HOME/integrations/project-workbench/state.json`.
+- `host-service.mjs` — lazy service lifecycle, default state path.
+- `rpc.mjs` — JSON-RPC dispatch with `code/message/details` errors.
+- `client.js` — plain-JS React panel: project tabs, four columns, create
+  project/card, accept/reject, simulated claim/report, pause/resume.
+- `cordis.patch.yml` — host row.
+
+RPC methods: `ping`, `diag`, `state.get`, `project.create/update/pause/resume/archive`,
+`card.create/claim/report/accept/reject/return/cancel/archive`.
+
+The “simulate claim/report” UI actions are temporary until steward/project-main
+agent tools exist.
+
+## Next
+
+- Role-scoped agent tools and presets (steward / project-main / worker /
   supervisor).
-- `locale/*.json`, `icon.svg`, `docs/DETAIL.md` for Plugin Manager.
-
-Contract spike must verify on DSH 0.2.2-rc.3:
-
-- `main`/`sidebar.panellist` slots.
-- `connection.fetch.register` + `connection.rpc.call` with `details` in errors.
-- `ctx.agents.create` + `agentTeams.setEnabled` before first prompt.
-- native `subagent` continuation and `send_message` reuse.
-- Codex provider rows with `~/.local/bin` PATH.
-- cold token read via projection cache/sessionQuery.
-
-Not implemented yet.
+- `ctx.agents.create` + Team enablement before the first prompt.
+- Native `subagent` roster and Codex provider rows.
+- Pool scheduler, resource governor, supervisor, digest.
+- DSH theme/dark/narrow verification in the real shell (browser bridge needed).

@@ -13,10 +13,12 @@ Updated: 2026-12-01 (Phase 0 start)
 - [x] Pilot manifests: tech-radar, creation-workbench, stock-assistant,
       feasibility, tesla-interview, template.
 - [x] Protocol tests (7 passing).
-- [x] Core foundation: store/lifecycle/service; 18 core tests added (25 total).
-  - `npm test`: 25/25 passing.
-  - Covers claim/report/accept/reject, return/cancel, stale versions, capacity,
-    pause/resume, store lock/backups/recovery, concurrent writes, restart. 
+- [x] Core foundation: store/lifecycle/service; 18 core tests added.
+- [x] DSH Host integration: lazy core service, `/api/project-workbench` methods
+  (`state.get`, project/card create, claim/report/accept/reject/return/cancel),
+  and a minimal board UI (project tabs, four columns, create project/card,
+  accept/reject, simulated claim/report, pause/resume). 4 RPC tests added.
+- [x] `npm test`: **29/29 passing** (7 protocol + 18 core + 4 RPC).
 - [x] Codex model verification script run and result recorded.
   - `2026-12-01T02:01:21+08:00`, Codex CLI 0.172.0, all five models passed:
     `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-5.6-luna`, `gpt-6.1-terra`.
@@ -32,8 +34,11 @@ Updated: 2026-12-01 (Phase 0 start)
   - [x] `main` + `sidebar.panellist` registration code installed and active
     (`dsh-project-workbench` v0.0.1, row `include:project-workbench`).
   - [x] RPC route `/api/project-workbench` with `code/message/details` errors;
-    `ping` and `diag` methods implemented.
+    `ping`, `diag`, `state.get`, project/card methods implemented.
   - [x] `workbench_ping` Host tool registered.
+  - [x] Core service integrated (lazy state under `$DSH_HOME/integrations/project-workbench/`).
+  - [x] Minimal board UI: project tabs, four columns, create project/card,
+    accept/reject, simulated claim/report, pause/resume.
   - [ ] Panel/RPC visual click-through (browser bridge not connected; user can
     refresh the DSH GUI and open “项目工作台”).
   - [ ] `ctx.agents.create` + Team on/off before first prompt.
