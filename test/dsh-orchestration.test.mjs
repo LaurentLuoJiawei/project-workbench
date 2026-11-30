@@ -139,7 +139,8 @@ test('ensureSupervisor creates a read-only v4-pro audit session', async t => {
   assert.deepEqual(created[0].agentOptions, { provider: 'deepseek-account', model: 'deepseek-v4-pro' })
   assert.deepEqual(team, [{ sessionId: result.sessionId, enabled: false }])
   assert.equal(renames[0].title, '[审核] 项目工作台')
-  assert.deepEqual(restrictions, [{ allow: ['workbench_supervisor', 'workbench_ping'] }])
+  assert.ok(restrictions[0].deny.includes('workbench_steward'))
+  assert.ok(restrictions[0].deny.includes('subagent_codex'))
   assert.equal(service.getSettings().supervisorSessionId, result.sessionId)
 })
 
@@ -152,7 +153,8 @@ test('ensureSteward creates a v4-pro steward with Team off and its preset mounte
   assert.deepEqual(created[0].agentOptions, { provider: 'deepseek-account', model: 'deepseek-v4-pro' })
   assert.deepEqual(team, [{ sessionId: result.sessionId, enabled: false }])
   assert.equal(renames[0].title, '[管家] 项目工作台')
-  assert.deepEqual(restrictions, [{ allow: ['workbench_steward', 'workbench_ping'] }])
+  assert.ok(restrictions[0].deny.includes('workbench_pool'))
+  assert.ok(restrictions[0].deny.includes('subagent_codex'))
   assert.equal(service.getSettings().stewardSessionId, result.sessionId)
 })
 

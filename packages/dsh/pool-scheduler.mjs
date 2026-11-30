@@ -33,6 +33,7 @@ export function createPoolScheduler(options) {
         return { skipped: 'resource', level }
       }
       const service = await getService()
+      if (typeof service.reconcileExpiredClaims === 'function') await service.reconcileExpiredClaims()
       const snapshot = service.snapshot()
       for (const project of snapshot.projects) {
         if (project.state !== 'active' || project.visibility === 'muted') continue
@@ -45,7 +46,7 @@ export function createPoolScheduler(options) {
         const decision = shouldWakePool({
           project,
           cards,
-          dispatches: snapshot.dispatches,
+          dispatches: snapshot.dispatches.filter(dispatch => dispatch.projectId === project.id),
           now: clock(),
           lastWakeAt: lastWake.get(project.id) ?? null,
           lastSignature: lastSignature.get(project.id) ?? null,

@@ -9,7 +9,6 @@ import { auditCard } from '../core/audit.mjs'
 import { buildPortfolioDigest, buildProjectDigest } from '../core/digest.mjs'
 
 const OWNER = { role: 'owner', id: 'owner' }
-const SIMULATED_MAIN = { role: 'project-main', id: 'ui-simulated-main' }
 
 /**
  * Build the POST handler used by connection.fetch.register.
@@ -61,27 +60,6 @@ export function createRpcHandler(options) {
         return { ok: true, value: await service.archiveProject(payload.projectId, { actor: OWNER }) }
       case 'card.create':
         return { ok: true, value: await service.createCard(payload.card ?? payload, OWNER) }
-      case 'card.claim':
-        return {
-          ok: true,
-          value: await service.claimCard(payload.cardId, {
-            actor: SIMULATED_MAIN,
-            dispatchId: payload.dispatchId,
-            expectedVersion: payload.expectedVersion,
-            ttlMs: payload.ttlMs,
-          }),
-        }
-      case 'card.report':
-        return {
-          ok: true,
-          value: await service.reportCard(payload.cardId, {
-            actor: SIMULATED_MAIN,
-            dispatchId: payload.dispatchId,
-            evidence: payload.evidence,
-            note: payload.note,
-            expectedVersion: payload.expectedVersion,
-          }),
-        }
       case 'card.accept':
         return {
           ok: true,
@@ -232,10 +210,10 @@ export function createRpcHandler(options) {
 
     try {
       const result = await dispatch(message.payload)
-      return reply(rpcId, {
-        ok: result.ok === false ? false : true,
-        ...(result.ok === false ? { error: result.error } : { value: result.value ?? result }),
-      })
+      const outcome = result.ok === false
+        ? { ok: false, error: result.error }
+        : { ok: true, value: result.value === undefined ? result : result.value }
+      return reply(rpcId, outcome)
     } catch (error) {
       const failure = toFailure(error)
       return fail(rpcId, failure.code, failure.message, failure.details)

@@ -58,7 +58,7 @@ test('ping, diag, and state.get are available without a project', async t => {
 })
 
 test('creates a project/card and runs the simulated main flow to acceptance', async t => {
-  const { handler } = await setup(t)
+  const { handler, host } = await setup(t)
   const project = await call(handler, 'project.create', {
     project: {
       id: 'tech-radar',
@@ -81,17 +81,21 @@ test('creates a project/card and runs the simulated main flow to acceptance', as
   assert.equal(card.result.ok, true)
   assert.equal(card.result.value.status, 'todo')
 
-  const claimed = await call(handler, 'card.claim', { cardId: card.result.value.id, dispatchId: 'd1' })
-  assert.equal(claimed.result.value.card.status, 'in_progress')
-  assert.equal(claimed.result.value.dispatch.id, 'd1')
+  const service = await host.getService()
+  const claimed = await service.claimCard(card.result.value.id, {
+    actor: { role: 'project-main', id: 'main-1' },
+    dispatchId: 'd1',
+  })
+  assert.equal(claimed.card.status, 'in_progress')
+  assert.equal(claimed.dispatch.id, 'd1')
 
-  const reported = await call(handler, 'card.report', {
-    cardId: card.result.value.id,
+  const reported = await service.reportCard(card.result.value.id, {
+    actor: { role: 'project-main', id: 'main-1' },
     dispatchId: 'd1',
     evidence: [{ id: 'e1', label: 'report.json' }],
     note: 'ready for review',
   })
-  assert.equal(reported.result.value.status, 'review')
+  assert.equal(reported.status, 'review')
 
   const accepted = await call(handler, 'card.accept', {
     cardId: card.result.value.id,
@@ -124,7 +128,7 @@ test('rejects malformed envelopes and unknown methods with stable codes', async 
 
 test('maps service errors with details', async t => {
   const { handler } = await setup(t)
-  const missing = await call(handler, 'card.claim', { cardId: 'missing' })
+  const missing = await call(handler, 'card.accept', { cardId: 'missing' })
   assert.equal(missing.result.ok, false)
   assert.equal(missing.result.error.code, 'workbench/card-not-found')
   assert.equal(missing.result.error.details.cardId, 'missing')

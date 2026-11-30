@@ -606,6 +606,30 @@ export class WorkbenchService {
   }
 
   /**
+   * Return every card whose claim expired back to the todo pool.
+   * @returns {Promise<number>} reclaimed card count.
+   */
+  async reconcileExpiredClaims() {
+    const now = nowOf(this.#clock)
+    let count = 0
+    await this.#store.update(state => {
+      for (const card of Object.values(state.cards)) {
+        if (card.status !== 'in_progress' || !card.claim) continue
+        if (Date.parse(card.claim.expiresAt) > Date.parse(now)) continue
+        if (card.currentDispatchId) updateDispatch(state, card.currentDispatchId, { status: 'expired', endedAt: now }, now)
+        card.status = 'todo'
+        card.claim = null
+        card.currentDispatchId = null
+        card.attention = withAttention(card.attention, attentionEntry('stalled', 'claim expired', now, 'host'))
+        audit(state, { actor: 'host', action: 'card.expire', projectId: card.projectId, cardId: card.id }, now)
+        count += 1
+      }
+      return state
+    })
+    return count
+  }
+
+  /**
    * Read the durable workbench settings (e.g. steward/supervisor session ids).
    * @returns {object} settings copy.
    */

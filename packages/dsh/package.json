@@ -3,12 +3,15 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
-  "description": "Phase 0 DSH spike for project-workbench: main panel, sidebar entry, RPC ping, and a tool.",
+  "description": "DSH-first project progress workbench: panel, steward/supervisor sessions, pool scheduler, resource governor, digest, Codex workers.",
   "main": "./index.mjs",
   "exports": {
     ".": "./index.mjs",
     "./client": "./client.js",
     "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@deepseek-ai/dsh-subagent-codex": "0.2.2-rc.3"
   },
   "files": [
     "index.mjs",

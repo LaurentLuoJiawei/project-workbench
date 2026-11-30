@@ -119,10 +119,12 @@ export function createOrchestrator(options) {
         return { sessionId: existing, created: false }
       }
       try {
+        const resumeOptions = routeFrom(project.models?.planner)
         const handle = await ctx.agents.resume({
           resumeSessionId: existing,
           signal: AbortSignal.timeout(60_000),
           setup,
+          ...(resumeOptions === undefined ? {} : { agentOptions: resumeOptions }),
         })
         await ctx.agentTeams.setEnabled(handle.agent, true, AbortSignal.timeout(30_000))
         return { sessionId: existing, created: false }
@@ -256,11 +258,22 @@ export function createOrchestrator(options) {
     })
   }
 
-  async function ensureRoleSession({ settingsKey, preset, title, allow }) {
+  const STEWARD_DENY = ['workbench_pool', 'workbench_claim', 'workbench_report_done',
+    'workbench_supervisor', 'subagent_codex', 'dispatch_cli_task',
+    'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update',
+    'load_workspace_dependencies', 'working_directory',
+    'browser_back', 'browser_click', 'browser_clipboard', 'browser_close_tab',
+    'browser_follow_tab', 'browser_forward', 'browser_get_text', 'browser_list_tabs',
+    'browser_navigate', 'browser_open_tab', 'browser_press', 'browser_reload',
+    'browser_screenshot', 'browser_scroll', 'browser_snapshot', 'browser_type',
+    'browser_upload', 'browser_wait']
+  const SUPERVISOR_DENY = [...STEWARD_DENY, 'workbench_steward']
+
+  async function ensureRoleSession({ settingsKey, preset, title, deny }) {
     requireCtx()
     const setup = async agentCtx => {
       await ctx.agentPresets.mount(agentCtx, preset)
-      agentCtx.tools.restrict({ allow })
+      agentCtx.tools.restrict({ deny })
     }
     const core = await service()
     const persisted = core.getSettings()[settingsKey]
@@ -307,7 +320,7 @@ export function createOrchestrator(options) {
       settingsKey: 'stewardSessionId',
       preset: 'creation-steward',
       title: '[管家] 项目工作台',
-      allow: ['workbench_steward', 'workbench_ping'],
+      deny: STEWARD_DENY,
     })
   }
 
@@ -316,7 +329,7 @@ export function createOrchestrator(options) {
       settingsKey: 'supervisorSessionId',
       preset: 'creation-supervisor',
       title: '[审核] 项目工作台',
-      allow: ['workbench_supervisor', 'workbench_ping'],
+      deny: SUPERVISOR_DENY,
     })
   }
 

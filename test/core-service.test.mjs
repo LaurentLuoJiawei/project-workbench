@@ -219,3 +219,28 @@ test('reportCard rejects a dispatch owned by another actor', async t => {
     return true
   })
 })
+
+
+test('reconcileExpiredClaims sweeps expired claims back to todo', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'workbench-sweep-'))
+  const filePath = join(dir, 'state.json')
+  let now = NOW
+  const service = await WorkbenchService.open({ filePath, clock: () => now })
+  t.after(async () => {
+    await service.close().catch(() => {})
+    await rm(dir, { recursive: true, force: true })
+  })
+  await makeProject(service)
+  await makeCard(service, 'c1')
+  await service.claimCard('c1', { actor: MAIN, dispatchId: 'd1', ttlMs: 1000 })
+  now = new Date(Date.parse(NOW) + 60_000).toISOString()
+  const count = await service.reconcileExpiredClaims()
+  assert.equal(count, 1)
+  const card = service.getCard('c1')
+  assert.equal(card.status, 'todo')
+  assert.equal(card.claim, null)
+  assert.equal(card.currentDispatchId, null)
+  assert.equal(service.snapshot().dispatches[0].status, 'expired')
+  const reclaimed = await service.claimCard('c1', { actor: MAIN, dispatchId: 'd2' })
+  assert.equal(reclaimed.card.status, 'in_progress')
+})
