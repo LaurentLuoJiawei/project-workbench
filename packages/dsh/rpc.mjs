@@ -11,7 +11,7 @@ const SIMULATED_MAIN = { role: 'project-main', id: 'ui-simulated-main' }
 
 /**
  * Build the POST handler used by connection.fetch.register.
- * @param {{getService: () => Promise<object>, getCapabilities?: () => object, endpoint?: string}} options - handler options.
+ * @param {{getService: () => Promise<object>, getCapabilities?: () => object, dispatchCard?: (cardId: string) => Promise<object>, endpoint?: string}} options - handler options.
  * @returns {(request: Request) => Promise<Response>} handler.
  */
 export function createRpcHandler(options) {
@@ -125,6 +125,11 @@ export function createRpcHandler(options) {
             expectedVersion: payload.expectedVersion,
           }),
         }
+      case 'card.dispatch':
+        if (typeof options.dispatchCard !== 'function') {
+          throw new WorkbenchError('workbench/adapter-unavailable', 'card dispatch is unavailable')
+        }
+        return { ok: true, value: await options.dispatchCard(payload.cardId) }
       default:
         throw new WorkbenchError('workbench/unknown-method', `unknown method: ${String(method)}`, { method })
     }

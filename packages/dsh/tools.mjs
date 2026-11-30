@@ -1,0 +1,182 @@
+/**
+ * Project-main tools for the workbench.
+ *
+ * Tools are registered globally but hidden from non-project-main agents through
+ * `when`; the tool bodies also verify the project binding. The real model-facing
+ * schemas are declared here, so the model sees only the tools for its role.
+ */
+import { WorkbenchError } from '../core/errors.mjs'
+import { defineWorkbenchTool } from './tool-helper.mjs'
+
+function requireAgent(exec) {
+  const agent = exec?.agent
+  if (!agent) throw new WorkbenchError('workbench/forbidden', 'workbench tool call has no agent')
+  return agent
+}
+
+/**
+ * Register workbench tools on the Host context.
+ * @param {object} ctx - Cordis context.
+ * @param {{orchestrator: object, getService: () => Promise<object>}} deps - orchestration facade and service accessor.
+ */
+export function registerWorkbenchTools(ctx, { orchestrator, getService }) {
+  ctx.inject(['tools'], (toolCtx) => toolCtx.effect(() => {
+    const disposers = []
+    const register = (definition, options = {}) => {
+      disposers.push(toolCtx.tools.register(definition, options))
+    }
+    const projectMainOnly = ({ agent }) => orchestrator.roleOf(agent) === 'project-main'
+
+    register(defineWorkbenchTool({
+      name: 'workbench_ping',
+      description: 'Project-workbench health check. Returns protocol and host time.',
+      execute: async () => ({
+        ok: true,
+        protocol: 'workbench/v1',
+        at: new Date().toISOString(),
+      }),
+    }))
+
+    register(defineWorkbenchTool({
+      name: 'workbench_pool',
+      description: 'List this project main\'s todo pool, in-progress cards, review cards, and active dispatches. Call this before claiming work.',
+      parameters: { type: 'object', additionalProperties: false, properties: {} },
+      execute: async (_args, exec) => orchestrator.poolForAgent(requireAgent(exec)),
+    }), { when: projectMainOnly })
+
+    register(defineWorkbenchTool({
+      name: 'workbench_claim',
+      description: 'Atomically claim one todo card for this project main and return the dispatchId. Call workbench_pool first.',
+      parameters: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          cardId: { type: 'string', description: 'Card id from workbench_pool.' },
+          dispatchId: { type: 'string', description: 'Optional caller-minted dispatch id.' },
+        },
+        required: ['cardId'],
+      },
+      execute: async (args, exec) => orchestrator.claimForAgent(
+        requireAgent(exec),
+        args.cardId,
+        args.dispatchId,
+      ),
+    }), { when: projectMainOnly })
+
+    register(defineWorkbenchTool({
+      name: 'workbench_report_done',
+      description: 'Report the claimed card as ready for review. Include the dispatchId from workbench_claim, evidence, and a short note. Only the owner can accept.',
+      parameters: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          cardId: { type: 'string' },
+          dispatchId: { type: 'string' },
+          evidence: {
+            type: 'array',
+            items: { type: 'object' },
+            description: 'Evidence entries (label, path/url, summary).',
+          },
+          note: { type: 'string', description: 'Short completion note for the review.' },
+        },
+        required: ['cardId', 'dispatchId'],
+      },
+      execute: async (args, exec) => orchestrator.reportDoneForAgent(
+        requireAgent(exec),
+        args.cardId,
+        args.dispatchId,
+        args.evidence ?? [],
+        args.note ?? '',
+      ),
+    }), { when: projectMainOnly })
+
+    register(defineWorkbenchTool({
+      name: 'workbench_dev',
+      description: '[dev] Phase 1 live spike: seed the tech-radar project/card, dispatch a card to its project main, or read a compact snapshot. Owner/dev only; remove before production.',
+      parameters: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          action: { type: 'string', enum: ['seed', 'dispatch', 'snapshot'] },
+          cardId: { type: 'string' },
+        },
+        required: ['action'],
+      },
+      execute: async (args) => {
+        const core = await getService()
+        if (args.action === 'seed') {
+          let project
+          try {
+            project = core.getProject('tech-radar')
+          } catch {
+            project = await core.createProject({
+              id: 'tech-radar',
+              name: '热点追踪工作台',
+              description: 'Phase 1 live spike project',
+              kind: 'agent',
+              adapter: 'dsh',
+              visibility: 'normal',
+              repo: '/Users/luojiawei/Desktop/创作工作台',
+              cwd: '/Users/luojiawei/Desktop/创作工作台',
+              priority: 'high',
+              models: {
+                planner: 'deepseek-account/deepseek-v4-pro',
+                executor: 'deepseek-account/deepseek-flash',
+                visual: null,
+              },
+              acceptance: [
+                { id: 'a1', criteria: '主推题、证据和覆盖缺口可在本地 Review' },
+              ],
+            }, { role: 'owner', id: 'dev' })
+          }
+          const card = await core.createCard({
+            projectId: project.id,
+            title: 'Phase 1 live spike: tech-radar evidence check',
+            requirement: '检查 tech-radar 当前一轮的主推题、证据链和覆盖缺口，整理成可验收的 Review 说明。',
+            acceptance: [{ id: 'a1', criteria: '给出主推题、证据链接和至少一个未覆盖项' }],
+            priority: 'high',
+          }, { role: 'owner', id: 'dev' })
+          return { projectId: project.id, cardId: card.id }
+        }
+        if (args.action === 'dispatch') {
+          if (!args.cardId) throw new WorkbenchError('workbench/invalid-input', 'cardId is required')
+          return orchestrator.dispatchCard(args.cardId)
+        }
+        if (args.action === 'snapshot') {
+          const snapshot = core.snapshot()
+          return {
+            revision: snapshot.revision,
+            projects: snapshot.projects.map(project => ({
+              id: project.id,
+              name: project.name,
+              state: project.state,
+              mainSessionId: project.mainSessionId ?? null,
+              work: project.work,
+              attention: project.attention,
+            })),
+            cards: snapshot.cards.map(card => ({
+              id: card.id,
+              projectId: card.projectId,
+              title: card.title,
+              status: card.status,
+              attention: card.attention,
+              currentDispatchId: card.currentDispatchId,
+              claim: card.claim,
+            })),
+            dispatches: snapshot.dispatches.map(dispatch => ({
+              id: dispatch.id,
+              cardId: dispatch.cardId,
+              status: dispatch.status,
+              owner: dispatch.owner,
+            })),
+          }
+        }
+        throw new WorkbenchError('workbench/invalid-input', `unknown dev action: ${args.action}`)
+      },
+    }))
+
+    return () => {
+      for (const dispose of disposers) dispose()
+    }
+  }, 'project-workbench: tools'))
+}

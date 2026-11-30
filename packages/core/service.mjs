@@ -218,6 +218,7 @@ export class WorkbenchService {
       maxActiveRuns: Number.isSafeInteger(input.maxActiveRuns) && input.maxActiveRuns > 0
         ? input.maxActiveRuns
         : DEFAULT_MAX_ACTIVE_RUNS,
+      mainSessionId: input.mainSessionId ?? null,
       createdAt: now,
       updatedAt: now,
       pausedAt: null,
@@ -255,11 +256,12 @@ export class WorkbenchService {
       const project = requireProject(state, projectId)
       requireVersion(project, options.expectedVersion, 'project', projectId)
       invariant(project.state !== 'archived', 'workbench/project-archived', 'archived projects are read-only', { projectId })
-      for (const key of ['name', 'description', 'repo', 'cwd', 'priority', 'visibility', 'kind', 'adapter', 'tags', 'models', 'acceptance', 'maxActiveRuns']) {
+      for (const key of ['name', 'description', 'repo', 'cwd', 'priority', 'visibility', 'kind', 'adapter', 'tags', 'models', 'acceptance', 'maxActiveRuns', 'mainSessionId']) {
         if (patch[key] === undefined) continue
         if (key === 'models') project.models = normalizeModels(patch.models)
         else if (key === 'acceptance') project.acceptance = normalizeAcceptance(patch.acceptance)
         else if (key === 'tags') project.tags = Array.isArray(patch.tags) ? [...patch.tags] : []
+        else if (key === 'mainSessionId') project.mainSessionId = patch.mainSessionId ?? null
         else project[key] = patch[key]
       }
       project.updatedAt = now

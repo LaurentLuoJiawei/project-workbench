@@ -1,4 +1,193 @@
-# Phase 0 DSH spike: host row for the project-workbench panel.
+# project-workbench bundle patch.
+# Host row + three agent presets. Workbench tools are registered by the host
+# plugin and hidden per role through `when`; presets only provide persona/tools.
 - insert:
     - id: project-workbench
       name: dsh-project-workbench
+    - id: preset-creation-steward
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: creation-steward
+        name: 项目管家
+        description: 工作台唯一对话入口；管理项目、卡片、派单和验收转达。不直接联系项目 worker。
+        order: 50
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |-
+                你是「项目工作台」的管家（steward）。你是用户唯一直接对话的 agent。
+                你的职责：管理项目与卡片、把已确认的需求派给对应项目主、转达用户的验收/打回、解释进度与成本。
+                你不能直接联系项目的 worker；不能替用户做最终验收；不能越过项目主直接指挥 worker。
+                需要用户决定时明确提问；不要猜测缺失字段；不要自行扩大范围。
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 32768
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+              write: false
+              edit: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+
+    - id: preset-creation-project-main
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: creation-project-main
+        name: 项目主 agent
+        description: 每个项目一个 root Session；查池、claim、委派 worker、回报进度和完成证据。
+        order: 51
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |-
+                你是某个项目的「项目主 agent」。你是这个项目 root Session 的负责人。
+                你的职责：用 workbench_pool 查看本项目待办池，用 workbench_claim 领取卡片，用原生 subagent 把工作派给 worker，完成后用 workbench_report_done 回报证据。
+                你不能接受验收（只有 owner 能验收）。遇到需要用户决策或范围不清的问题，先报告，不要自行扩大范围。
+                同一个项目里优先复用空闲 worker；不要和其他项目共享或互相发消息。
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+            config:
+              allowParallelInProgress: true
+          - id: tool-subagent-control
+            name: '@deepseek-ai/dsh-tool-subagent-control'
+            config:
+              interrupt: false
+          - id: tool-subagent
+            name: '@deepseek-ai/dsh-tool-subagent'
+            config:
+              provider: spawn
+              toolName: subagent
+              modelSelection: true
+              modelDiscovery: true
+              agentPreset: creation-worker
+              allowedAgentPresets:
+                - creation-worker
+              maxDepth: 1
+          - id: tool-web
+            name: '@deepseek-ai/dsh-tool-web'
+            config:
+              fetch: true
+              searchTimeoutMs: 60000
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+
+    - id: preset-creation-worker
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: creation-worker
+        name: 项目 worker
+        description: 项目主创建的执行 worker；只做被派的具体工作，不管理项目、不接受验收。
+        order: 52
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |-
+                你是某个项目主派出的执行 worker。只完成当前任务，不管理项目、不接受验收、不创建新的子 agent。
+                把结果、证据和未解决的问题清楚交回项目主；不要自行扩大范围。
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 32768
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-jobs
+            name: '@deepseek-ai/dsh-tool-jobs'
+          - id: tool-todo
+            name: '@deepseek-ai/dsh-tool-todo'
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024

@@ -156,10 +156,20 @@ window.__ModuleLoader__.load({
     function CardView({ card, api, run, busy }) {
       const [rejecting, setRejecting] = React.useState(false)
       const [note, setNote] = React.useState('')
+      const [notice, setNotice] = React.useState('')
       const attention = card.attention?.[0]
       const actions = []
 
       if (card.status === 'todo') {
+        actions.push(h(Button, {
+          key: 'dispatch',
+          disabled: busy,
+          primary: true,
+          onClick: async () => {
+            const result = await run(() => api.dispatch(card.id))
+            if (result?.sessionId) setNotice(`已派单 · ${result.sessionId.slice(0, 8)}`)
+          },
+        }, '派单给主 agent'))
         actions.push(h(Button, {
           key: 'claim',
           disabled: busy,
@@ -210,6 +220,7 @@ window.__ModuleLoader__.load({
           ? h('div', { style: S.small }, `验收：${card.acceptance.map(item => item.criteria).join('；')}`)
           : null,
         card.claim ? h('div', { style: S.small }, `claim: ${card.claim.owner}`) : null,
+        notice ? h('div', { style: S.small }, notice) : null,
         rejecting
           ? h('div', { style: { display: 'grid', gap: '6px' } },
               h('input', {
@@ -379,6 +390,11 @@ window.__ModuleLoader__.load({
                   h('span', { style: S.small }, selectedProject.state),
                   h('span', { style: S.small }, selectedProject.visibility),
                   h('span', { style: { flex: 1 } }),
+                  selectedProject.mainSessionId
+                    ? h(Button, {
+                        onClick: () => api.openSession(selectedProject.mainSessionId),
+                      }, '打开主会话')
+                    : null,
                   h(Button, { onClick: () => setShowCardForm(value => !value), disabled: busy }, '＋ 新建卡片'),
                   h(Button, {
                     disabled: busy,
@@ -441,6 +457,10 @@ window.__ModuleLoader__.load({
     }
 
     function createApi(ctx) {
+      let uiWorkspace = null
+      ctx.inject?.(['uiWorkspace'], scope => {
+        uiWorkspace = scope.uiWorkspace
+      })
       async function call(method, payload = {}) {
         const result = await ctx.connection.rpc.call('/api', 'project-workbench', { method, payload })
         if (!result || result.ok !== true) {
@@ -455,6 +475,7 @@ window.__ModuleLoader__.load({
         state: () => call('state.get'),
         createProject: project => call('project.create', { project }),
         createCard: card => call('card.create', card),
+        dispatch: cardId => call('card.dispatch', { cardId }),
         claim: cardId => call('card.claim', { cardId }),
         report: (cardId, dispatchId) => call('card.report', {
           cardId,
@@ -467,6 +488,7 @@ window.__ModuleLoader__.load({
         cancel: (cardId, mode) => call('card.cancel', { cardId, mode, note: 'UI 取消' }),
         pause: projectId => call('project.pause', { projectId }),
         resume: projectId => call('project.resume', { projectId }),
+        openSession: sessionId => uiWorkspace?.openSession?.(sessionId),
       }
     }
 

@@ -20,8 +20,10 @@ Phase 0 scaffold:
 - [x] Codex model verification record (script included, run recorded in `docs/CODEX_MODELS.md`)
 - [x] Astra architecture + 3 aesthetic directions/prototypes (recommendation A)
 - [x] DSH Phase 0 panel/sidebar/RPC/tool spike installed; full contract spike pending
-- [x] Core foundation: store, lifecycle, service; 29 tests passing
+- [x] Core foundation: store, lifecycle, service; 34 tests passing
 - [x] Host RPC integration + minimal project/card board (Phase 1 scaffolding)
+- [x] Agent presets (`creation-steward` / `-project-main` / `-worker`) and project-main dispatch/tools
+- [x] Core + RPC tests: 34 passing
 - [x] initial commit
 - [ ] GitHub remote created/pushed (requires `gh auth login`)
 

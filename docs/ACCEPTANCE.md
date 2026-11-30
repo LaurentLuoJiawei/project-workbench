@@ -17,8 +17,19 @@ Updated: 2026-12-01 (Phase 0 start)
 - [x] DSH Host integration: lazy core service, `/api/project-workbench` methods
   (`state.get`, project/card create, claim/report/accept/reject/return/cancel),
   and a minimal board UI (project tabs, four columns, create project/card,
-  accept/reject, simulated claim/report, pause/resume). 4 RPC tests added.
-- [x] `npm test`: **29/29 passing** (7 protocol + 18 core + 4 RPC).
+  accept/reject, simulated claim/report, pause/resume). 5 RPC tests added.
+- [x] `npm test`: **34/34 passing** (7 protocol + 18 core + 5 RPC + 3 orchestration + 1 tool helper).
+- [x] Agent presets registered and active: `preset-creation-steward`,
+  `preset-creation-project-main`, `preset-creation-worker`.
+- [x] `workbench_ping` tool registered and called successfully
+  (`{"ok":true,"protocol":"workbench/v1"}`).
+- [x] Project-main dispatch orchestration: lazy main session, Team enable,
+  rename, prompt + flush, pool/claim/report helpers (unit tested with a fake
+  DSH context).
+- [x] `workbench_dev` live-spike tool registered for owner/dev seeding and
+  dispatch; remove before production.
+- [ ] Live dispatch through a real project-main Session and worker
+  (requires browser panel click-through or the `workbench_dev` tool call).
 - [x] Codex model verification script run and result recorded.
   - `2026-12-01T02:01:21+08:00`, Codex CLI 0.172.0, all five models passed:
     `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-5.6-luna`, `gpt-6.1-terra`.
@@ -63,8 +74,8 @@ npm run verify:codex
 
 ## Notes
 
-- `npm test` currently runs the protocol tests only; core/DSH tests arrive with
-  their implementations.
+- `npm test` runs protocol, core, DSH RPC, orchestration, and tool-helper tests;
+  live DSH agent/session behavior is not covered by unit tests.
 - The DSH bundle is installed and active as `dsh-project-workbench` v0.0.1. It
   currently provides the main panel, sidebar entry, `/api/project-workbench`
   ping/diag RPC, and `workbench_ping`; the full role/team/subagent/Codex spike is

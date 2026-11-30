@@ -1,0 +1,153 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { WorkbenchService } from '../packages/core/service.mjs'
+import { createOrchestrator } from '../packages/dsh/orchestration.mjs'
+
+const NOW = '2026-12-01T00:00:00.000Z'
+const OWNER = { role: 'owner', id: 'owner' }
+
+function fakeAgent(sessionId, preset = 'creation-project-main') {
+  return { session: { id: sessionId, header: { agentPreset: preset } } }
+}
+
+async function setup(t) {
+  const dir = await mkdtemp(join(tmpdir(), 'workbench-orch-'))
+  const service = await WorkbenchService.open({ filePath: join(dir, 'state.json'), clock: () => NOW })
+  const created = []
+  const prompts = []
+  const team = []
+  const renames = []
+  const flushed = []
+  let id = 0
+  const ctx = {
+    agents: {
+      async create(options) {
+        created.push(options)
+        return { agent: fakeAgent(options.sessionId) }
+      },
+      get() {
+        return undefined
+      },
+      async resume() {
+        throw new Error('no cold session in test')
+      },
+    },
+    agentTeams: {
+      async setEnabled(agent, enabled) {
+        team.push({ sessionId: agent.session.id, enabled })
+      },
+    },
+    sessionController: {
+      async rename(input) {
+        renames.push(input)
+      },
+      async prompt(input) {
+        prompts.push(input)
+      },
+    },
+    sessions: {
+      get() {
+        return {}
+      },
+      async flush() {
+        flushed.push(true)
+      },
+    },
+  }
+  const orchestrator = createOrchestrator({
+    ctx,
+    getService: async () => service,
+    clock: () => NOW,
+    idFactory: () => `id-${id += 1}`,
+  })
+  t.after(async () => {
+    await service.close().catch(() => {})
+    await rm(dir, { recursive: true, force: true })
+  })
+  return { service, orchestrator, ctx, created, prompts, team, renames, flushed }
+}
+
+test('roleOf recognizes the three preset roles', async t => {
+  const { orchestrator } = await setup(t)
+  assert.equal(orchestrator.roleOf(fakeAgent('s1', 'creation-steward')), 'steward')
+  assert.equal(orchestrator.roleOf(fakeAgent('s2', 'creation-project-main')), 'project-main')
+  assert.equal(orchestrator.roleOf(fakeAgent('s3', 'creation-worker')), 'worker')
+  assert.equal(orchestrator.roleOf(fakeAgent('s4', 'standard')), null)
+})
+
+test('dispatch creates a project main, enables Team, prompts and flushes', async t => {
+  const { service, orchestrator, created, prompts, team, renames, flushed } = await setup(t)
+  await service.createProject({
+    id: 'tech-radar',
+    name: 'Tech Radar',
+    kind: 'agent',
+    adapter: 'dsh',
+    repo: '/tmp/tech-radar',
+    cwd: '/tmp/tech-radar',
+    models: { planner: 'deepseek-account/deepseek-v4-pro' },
+    acceptance: [{ id: 'a1', criteria: 'reviewed' }],
+  }, OWNER)
+  const card = await service.createCard({
+    id: 'c1',
+    projectId: 'tech-radar',
+    title: 'Evidence check',
+    requirement: 'Verify the top story',
+    acceptance: [{ id: 'a1', criteria: 'evidence exists' }],
+  }, OWNER)
+
+  const result = await orchestrator.dispatchCard('c1')
+  assert.equal(created.length, 1)
+  assert.equal(created[0].meta.agentPreset, 'creation-project-main')
+  assert.equal(created[0].meta.cwd, '/tmp/tech-radar')
+  assert.deepEqual(created[0].agentOptions, {
+    provider: 'deepseek-account',
+    model: 'deepseek-v4-pro',
+  })
+  assert.deepEqual(team, [{ sessionId: result.sessionId, enabled: true }])
+  assert.equal(renames[0].title, '[项目] Tech Radar')
+  assert.equal(prompts.length, 1)
+  assert.ok(prompts[0].content[0].text.includes(card.title))
+  assert.equal(flushed.length, 1)
+  assert.equal(service.getProject('tech-radar').mainSessionId, result.sessionId)
+})
+
+test('a live project main is reused and pool/claim/report work for its session', async t => {
+  const { service, orchestrator, created, ctx } = await setup(t)
+  await service.createProject({
+    id: 'p1',
+    name: 'P1',
+    kind: 'agent',
+    adapter: 'dsh',
+    cwd: '/tmp/p1',
+    models: { planner: 'deepseek-account/deepseek-v4-pro' },
+  }, OWNER)
+  await service.createCard({ id: 'c1', projectId: 'p1', title: 'Card', requirement: 'Do it' }, OWNER)
+  const first = await orchestrator.dispatchCard('c1')
+  const agent = fakeAgent(first.sessionId)
+  ctx.agents.get = sessionId => sessionId === first.sessionId ? agent : undefined
+
+  const second = await orchestrator.dispatchCard('c1')
+  assert.equal(second.created, false)
+  assert.equal(created.length, 1)
+
+  const pool = await orchestrator.poolForAgent(agent)
+  assert.equal(pool.todo.length, 1)
+  assert.equal(pool.todo[0].id, 'c1')
+
+  const claimed = await orchestrator.claimForAgent(agent, 'c1')
+  assert.equal(claimed.card.status, 'in_progress')
+  assert.ok(claimed.dispatch.id)
+
+  const reported = await orchestrator.reportDoneForAgent(
+    agent,
+    'c1',
+    claimed.dispatch.id,
+    [{ id: 'e1', label: 'report.json' }],
+    'done',
+  )
+  assert.equal(reported.status, 'review')
+  assert.equal(service.getCard('c1').status, 'review')
+})

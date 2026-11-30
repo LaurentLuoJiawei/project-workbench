@@ -11,10 +11,18 @@ DSH adapter for project-workbench.
 - `rpc.mjs` — JSON-RPC dispatch with `code/message/details` errors.
 - `client.js` — plain-JS React panel: project tabs, four columns, create
   project/card, accept/reject, simulated claim/report, pause/resume.
-- `cordis.patch.yml` — host row.
+- `orchestration.mjs` — project-main session lifecycle (`ctx.agents.create`,
+  Team enable, rename), dispatch prompt + flush, pool/claim/report helpers.
+- `tools.mjs` — role-gated project-main tools (`workbench_pool`,
+  `workbench_claim`, `workbench_report_done`) plus `workbench_ping` and the
+  temporary `workbench_dev` live-spike tool.
+- `tool-helper.mjs` — public ToolDefinition shape without importing DSH
+  packages.
+- `cordis.patch.yml` — host row + `creation-steward`, `creation-project-main`,
+  `creation-worker` presets.
 
 RPC methods: `ping`, `diag`, `state.get`, `project.create/update/pause/resume/archive`,
-`card.create/claim/report/accept/reject/return/cancel/archive`.
+`card.create/claim/report/accept/reject/return/cancel/archive/dispatch`.
 
 The “simulate claim/report” UI actions are temporary until steward/project-main
 agent tools exist.

@@ -1,16 +1,15 @@
 /**
- * project-workbench DSH Phase 0/1 host half.
+ * project-workbench DSH host.
  *
- * Verifies and exposes:
- * - connection.fetch.register exact route
- * - a client-callable JSON-RPC envelope with code/message/details errors
- * - the core WorkbenchService (projects, cards, claims, review)
- * - a small workbench_ping tool
- *
- * Role-scoped agent tools, presets, pool scheduler and supervisor arrive next.
+ * - exact /api/project-workbench RPC route
+ * - lazy core service under $DSH_HOME/integrations/project-workbench/
+ * - project-main session lifecycle + dispatch
+ * - role-scoped workbench tools
  */
 import { createRpcHandler } from './rpc.mjs'
 import { createWorkbenchHost } from './host-service.mjs'
+import { createOrchestrator } from './orchestration.mjs'
+import { registerWorkbenchTools } from './tools.mjs'
 
 const RPC_PATH = '/api/project-workbench'
 
@@ -44,17 +43,17 @@ function capabilities(ctx) {
   }
 }
 
-function registerRpc(ctx) {
+function registerRpc(ctx, host, orchestrator) {
   const register = ctx?.connection?.fetch?.register
   if (typeof register !== 'function') {
     console.warn('[project-workbench] connection.fetch is unavailable; the panel cannot call the host')
     return
   }
 
-  const host = createWorkbenchHost()
   const handler = createRpcHandler({
     getService: () => host.getService(),
     getCapabilities: () => capabilities(ctx),
+    dispatchCard: cardId => orchestrator.dispatchCard(cardId),
   })
 
   ctx.effect(() => {
@@ -71,28 +70,15 @@ function registerRpc(ctx) {
   }, 'project-workbench: rpc route')
 }
 
-function registerTools(ctx) {
-  ctx.inject(['tools'], (toolCtx) => {
-    toolCtx.effect(() => toolCtx.tools.register({
-      name: 'workbench_ping',
-      description: 'project-workbench health check. Returns protocol and host time.',
-      parameters: {
-        type: 'object',
-        additionalProperties: false,
-        properties: {},
-      },
-      async run() {
-        return {
-          ok: true,
-          protocol: 'workbench/v1',
-          at: new Date().toISOString(),
-        }
-      },
-    }), 'project-workbench: ping tool')
-  })
-}
-
 export function apply(ctx) {
-  registerRpc(ctx)
-  registerTools(ctx)
+  const host = createWorkbenchHost()
+  const orchestrator = createOrchestrator({
+    ctx,
+    getService: () => host.getService(),
+  })
+  registerRpc(ctx, host, orchestrator)
+  registerWorkbenchTools(ctx, {
+    orchestrator,
+    getService: () => host.getService(),
+  })
 }

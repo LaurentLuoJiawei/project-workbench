@@ -15,6 +15,9 @@
     "client.js",
     "host-service.mjs",
     "rpc.mjs",
+    "orchestration.mjs",
+    "tools.mjs",
+    "tool-helper.mjs",
     "cordis.patch.yml",
     "README.md"
   ],

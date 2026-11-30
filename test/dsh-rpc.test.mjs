@@ -8,7 +8,7 @@ import { createWorkbenchHost } from '../packages/dsh/host-service.mjs'
 
 const NOW = '2026-12-01T00:00:00.000Z'
 
-async function setup(t) {
+async function setup(t, extra = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'workbench-rpc-'))
   const host = createWorkbenchHost({
     statePath: join(dir, 'state.json'),
@@ -17,6 +17,7 @@ async function setup(t) {
   const handler = createRpcHandler({
     getService: () => host.getService(),
     getCapabilities: () => ({ protocol: 'workbench/v1', services: { ok: true } }),
+    ...extra,
   })
   t.after(async () => {
     await host.close().catch(() => {})
@@ -127,4 +128,23 @@ test('maps service errors with details', async t => {
   assert.equal(missing.result.ok, false)
   assert.equal(missing.result.error.code, 'workbench/card-not-found')
   assert.equal(missing.result.error.details.cardId, 'missing')
+})
+
+test('card.dispatch delegates to the orchestrator and reports adapter absence', async t => {
+  const calls = []
+  const { handler } = await setup(t, {
+    dispatchCard: async cardId => {
+      calls.push(cardId)
+      return { sessionId: 'session-1', requestId: 'req-1' }
+    },
+  })
+  const dispatched = await call(handler, 'card.dispatch', { cardId: 'c1' })
+  assert.equal(dispatched.result.ok, true)
+  assert.equal(dispatched.result.value.sessionId, 'session-1')
+  assert.deepEqual(calls, ['c1'])
+
+  const { handler: noDispatch } = await setup(t)
+  const unavailable = await call(noDispatch, 'card.dispatch', { cardId: 'c1' })
+  assert.equal(unavailable.result.ok, false)
+  assert.equal(unavailable.result.error.code, 'workbench/adapter-unavailable')
 })
