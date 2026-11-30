@@ -12,7 +12,7 @@ import { join } from 'node:path'
 // restart is normally required for a fresh ESM generation. The query lets a
 // plugin reload pick up the current core implementation without restarting the
 // whole app. Bump this string when core/service.mjs changes.
-const CORE_MODULE_URL = new URL('../core/service.mjs?workbench=2026-12-01T22', import.meta.url).href
+const CORE_MODULE_URL = new URL('../core/service.mjs?workbench=2026-12-01T23', import.meta.url).href
 
 /**
  * Default state path.
