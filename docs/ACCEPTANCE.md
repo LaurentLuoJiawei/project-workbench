@@ -31,8 +31,11 @@ Updated: 2026-12-01 (Phase 0 start)
 - [x] Live dispatch through a real project-main Session: created, Team on,
   preset mounted, brief prompted, `workbench_pool` + `workbench_claim` called,
   card moved to in_progress with a dispatch and claim. See `docs/LIVE-SPIKE.md`.
-- [ ] Live completion: project main calls `workbench_report_done` (or delegates
-  to a worker) and the card reaches review; owner acceptance.
+- [x] Project main delegated after native `subagent` failed on a worker-preset
+  `tool-todo` config error; it fell back to `subagent_codex` (`radar-reviewer`).
+  Worker preset `allowParallelInProgress` fixed in the patch.
+- [ ] Live completion: project main calls `workbench_report_done` after the worker
+  returns and the card reaches review; owner acceptance.
 - [ ] Replace the temporary global `workbench_dev` tool with the owner/steward
   path before production.
 - [x] Codex model verification script run and result recorded.

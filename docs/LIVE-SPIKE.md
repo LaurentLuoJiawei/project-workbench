@@ -18,8 +18,14 @@ feature.
 4. The project main's request header contained the expected full preset tools:
    `bash`, `read`, `write`, `edit`, `glob`, `grep`, `subagent`, `send_message`,
    team tools, and `workbench_pool/claim/report_done`.
-5. The main was reading `docs/research/tech-radar/...` and working on the card at
-   the end of this record; final `workbench_report_done` was not yet recorded.
+5. The main inspected `docs/research/tech-radar/...`, then tried native `subagent`
+   and hit a worker-preset config error:
+   `tool-todo ... allowParallelInProgress missing required value`.
+   It fell back to `subagent_codex` (external one-shot) and started
+   `radar-reviewer`; at the end of this record it was in `wait_agent` waiting for
+   that worker. Final `workbench_report_done` was not yet recorded.
+6. The worker preset config was fixed in `cordis.patch.yml`
+   (`tool-todo.config.allowParallelInProgress: true`) for the next reload.
 
 ## Key discovery: presets are not automatic
 
@@ -61,8 +67,8 @@ Resume uses the same `setup` so a cold project main is recomposed.
 
 ## Next
 
-- Observe the project main call `workbench_report_done` (or add a worker
-  delegation path).
+- Observe the project main call `workbench_report_done` after the Codex worker
+  returns (or after native `subagent` is retried with the fixed worker preset).
 - Verify the review card and owner acceptance via the panel.
 - Replace the global `workbench_dev` tool with a proper owner/steward path before
   production; it is registered for the spike only.
