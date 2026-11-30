@@ -107,6 +107,20 @@ window.__ModuleLoader__.load({
       },
       error: { color: 'var(--dsw-alias-text-error, #b42318)', fontSize: '13px', marginTop: '8px' },
       muted: { opacity: 0.62, fontSize: '12px' },
+      stewardPanel: {
+        border: '1px solid var(--dsw-alias-separator, rgba(127,127,127,.3))',
+        borderRadius: '12px',
+        padding: '12px',
+        marginTop: '16px',
+        background: 'var(--dsw-alias-bg-layer-1, transparent)',
+        position: 'sticky',
+        bottom: '0',
+      },
+      stewardMessages: { display: 'grid', gap: '6px', maxHeight: '180px', overflow: 'auto', margin: '8px 0' },
+      bubble: { fontSize: '12px', padding: '6px 8px', borderRadius: '8px', whiteSpace: 'pre-wrap', lineHeight: 1.45, maxWidth: '95%' },
+      bubbleUser: { justifySelf: 'end', background: 'var(--dsw-alias-bg-accent, rgba(80,120,220,.16))' },
+      bubbleSteward: { justifySelf: 'start', background: 'var(--dsw-alias-bg-layer-2, rgba(127,127,127,.08))' },
+      bubbleError: { justifySelf: 'start', color: 'var(--dsw-alias-text-error, #b42318)' },
     }
 
     function Button({ children, onClick, disabled, primary }) {
@@ -170,18 +184,6 @@ window.__ModuleLoader__.load({
             if (result?.sessionId) setNotice(`已派单 · ${result.sessionId.slice(0, 8)}`)
           },
         }, '派单给主 agent'))
-        actions.push(h(Button, {
-          key: 'claim',
-          disabled: busy,
-          onClick: () => run(() => api.claim(card.id)),
-        }, '模拟领取'))
-      }
-      if (card.status === 'in_progress') {
-        actions.push(h(Button, {
-          key: 'report',
-          disabled: busy || !card.currentDispatchId,
-          onClick: () => run(() => api.report(card.id, card.currentDispatchId)),
-        }, '模拟汇报'))
       }
       if (card.status === 'review') {
         actions.push(h(Button, {
@@ -254,6 +256,12 @@ window.__ModuleLoader__.load({
       const [showCardForm, setShowCardForm] = React.useState(false)
       const [projectDraft, setProjectDraft] = React.useState({ name: '', kind: 'agent', visibility: 'normal' })
       const [cardDraft, setCardDraft] = React.useState({ title: '', requirement: '', acceptance: '' })
+      const [showSteward, setShowSteward] = React.useState(true)
+      const [stewardInput, setStewardInput] = React.useState('')
+      const [stewardMessages, setStewardMessages] = React.useState([{
+        role: 'steward',
+        text: '你好，我是项目工作台管家。输入 /status、/digest、/dispatch、/accept、/reject、/return、/create 等指令，动作会真实执行。',
+      }])
 
       const refresh = React.useCallback(async (silent = false) => {
         if (!silent) setBusy(true)
@@ -299,6 +307,30 @@ window.__ModuleLoader__.load({
         cards.filter(card => card.status === column.id),
       ]))
 
+      const sendStewardText = React.useCallback(async text => {
+        const value = String(text ?? '').trim()
+        if (!value) return
+        setStewardInput('')
+        setStewardMessages(messages => [...messages, { role: 'user', text: value }])
+        setBusy(true)
+        setError(null)
+        try {
+          const result = await api.steward(value, selectedProject?.id)
+          setStewardMessages(messages => [...messages, {
+            role: 'steward',
+            text: result?.reply ?? '完成',
+          }])
+          await refresh(true)
+        } catch (cause) {
+          const message = String(cause?.message ?? cause)
+          setStewardMessages(messages => [...messages, { role: 'error', text: message }])
+          setError(message)
+        } finally {
+          setBusy(false)
+        }
+      }, [api, refresh, selectedProject])
+      const sendSteward = () => sendStewardText(stewardInput)
+
       const createProject = async () => {
         const project = await run(() => api.createProject({
           name: projectDraft.name.trim(),
@@ -336,6 +368,7 @@ window.__ModuleLoader__.load({
           h('span', { style: S.small }, 'Phase 1 · 本地'),
           h('span', { style: { flex: 1 } }),
           h(Button, { onClick: () => refresh(), disabled: busy }, '刷新'),
+          h(Button, { onClick: () => setShowSteward(value => !value), disabled: busy }, showSteward ? '收起管家' : '管家'),
           h(Button, { onClick: () => setShowProjectForm(value => !value), disabled: busy }, '＋ 新建项目')),
         error ? h('div', { style: S.error, role: 'alert' }, error) : null,
 
@@ -406,7 +439,7 @@ window.__ModuleLoader__.load({
                   COLUMNS.map(column => h('span', { key: column.id, style: S.small },
                     `${column.label} ${selectedProject.work?.[column.id] ?? 0}`))),
                 h('div', { style: S.small },
-                  'Phase 1 演示：卡片上的「模拟领取/模拟汇报」暂代主 agent，下一阶段由管家/项目主触发。'),
+                  '卡片操作会触发真实 Agent；也可以直接在下方管家指令台用自然语言/命令操作。'),
 
                 showCardForm
                   ? h('div', { style: S.panel },
@@ -452,7 +485,52 @@ window.__ModuleLoader__.load({
                             api,
                             run,
                             busy,
-                          })))))))
+                          }))))))),
+
+        showSteward
+          ? h('div', { style: S.stewardPanel },
+              h('div', { style: { ...S.row, justifyContent: 'space-between' } },
+                h('strong', { style: { fontSize: '14px' } }, '管家指令台'),
+                h(Button, { onClick: () => setShowSteward(false) }, '收起')),
+              h('div', { style: S.small }, '输入命令或自然语言；每个动作都会写入工作台。'),
+              h('div', { style: S.stewardMessages, 'aria-live': 'polite' },
+                stewardMessages.map((message, index) => h('div', {
+                  key: `${index}-${message.role}`,
+                  style: {
+                    ...S.bubble,
+                    ...(message.role === 'user'
+                      ? S.bubbleUser
+                      : message.role === 'error'
+                        ? S.bubbleError
+                        : S.bubbleSteward),
+                  },
+                }, message.text))),
+              h('div', { style: S.formRow },
+                h('input', {
+                  style: { ...S.input, flex: 1, minWidth: '240px' },
+                  value: stewardInput,
+                  placeholder: '和管家说：状态 / 日报 / 派单',
+                  'aria-label': '管家指令',
+                  onChange: event => setStewardInput(event.target.value),
+                  onKeyDown: event => {
+                    if (event.key === 'Enter' && !event.shiftKey) {
+                      event.preventDefault()
+                      sendSteward()
+                    }
+                  },
+                }),
+                h(Button, {
+                  primary: true,
+                  disabled: busy || stewardInput.trim().length === 0,
+                  onClick: sendSteward,
+                }, '发送')),
+              h('div', { style: { ...S.row, marginTop: '8px' } },
+                ['/status', '/digest', '/cards', '/accept'].map(command => h(Button, {
+                  key: command,
+                  disabled: busy,
+                  onClick: () => sendStewardText(command),
+                }, command))))
+          : null
       )
     }
 
@@ -488,6 +566,7 @@ window.__ModuleLoader__.load({
         cancel: (cardId, mode) => call('card.cancel', { cardId, mode, note: 'UI 取消' }),
         pause: projectId => call('project.pause', { projectId }),
         resume: projectId => call('project.resume', { projectId }),
+        steward: (text, projectId) => call('steward.command', { text, projectId }),
         openSession: sessionId => uiWorkspace?.openSession?.(sessionId),
       }
     }

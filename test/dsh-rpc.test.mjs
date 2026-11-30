@@ -130,6 +130,20 @@ test('maps service errors with details', async t => {
   assert.equal(missing.result.error.details.cardId, 'missing')
 })
 
+test('steward.command delegates to the steward handler', async t => {
+  const { handler } = await setup(t, {
+    steward: {
+      async run(text, context) {
+        return { reply: `steward:${text}`, projectId: context.projectId ?? null }
+      },
+    },
+  })
+  const result = await call(handler, 'steward.command', { text: '/status', projectId: 'p1' })
+  assert.equal(result.result.ok, true)
+  assert.equal(result.result.value.reply, 'steward:/status')
+  assert.equal(result.result.value.projectId, 'p1')
+})
+
 test('digest.get and resources.get are exposed over RPC', async t => {
   const { handler } = await setup(t, {
     getResources: () => ({ at: NOW, decision: { level: 'ok' }, sample: { rssBytes: 1 } }),

@@ -127,6 +127,15 @@ export function createRpcHandler(options) {
             expectedVersion: payload.expectedVersion,
           }),
         }
+      case 'steward.command': {
+        if (!options.steward) {
+          throw new WorkbenchError('workbench/unavailable', 'steward command handler is not configured')
+        }
+        const value = await options.steward.run(payload.text ?? payload.command ?? '', {
+          projectId: payload.projectId,
+        })
+        return { ok: true, value }
+      }
       case 'digest.get': {
         const snapshot = service.snapshot()
         const now = options.now?.() ?? new Date().toISOString()
