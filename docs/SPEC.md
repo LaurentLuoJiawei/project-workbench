@@ -17,7 +17,7 @@ Phase 0 定稿。本地单用户工作台以项目和卡片为主视图。用户
 | 目录 | 职责 |
 | --- | --- |
 | `packages/protocol/`、`packages/cli/` | 与 DSH 解耦的 wire schema、语义校验，面向本地文件的 validate、register dry-run、event envelope。 |
-| `packages/core/` | 计划以单写者本地 JSON 存储、版本检查、备份管理项目事实、卡片、claim、outbox、用量、审查和日报。 |
+| `packages/core/` | 单写者本地 JSON 存储、版本检查、备份；项目/卡片/claim/dispatch 状态与审计已实现。Pool、outbox 对账、日报、审查、资源治理待 Phase 2/3。 |
 | `packages/dsh/` | Host 插件承接身份、RPC、工具、hook 和定时器，Client 提供项目页与管家指令台。 |
 | `adapters/dsh/`、`adapters/manual/` | v1 两种运行契约。DSH 为默认接入方向，manual 只维护卡片与证据。 |
 | `projects/`、`skills/workbench-integrate/` | 项目登记样例与接入流程。配置描述项目，运行数据由 Host 管理。 |

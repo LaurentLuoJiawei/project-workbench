@@ -13,6 +13,10 @@ Updated: 2026-12-01 (Phase 0 start)
 - [x] Pilot manifests: tech-radar, creation-workbench, stock-assistant,
       feasibility, tesla-interview, template.
 - [x] Protocol tests (7 passing).
+- [x] Core foundation: store/lifecycle/service; 18 core tests added (25 total).
+  - `npm test`: 25/25 passing.
+  - Covers claim/report/accept/reject, return/cancel, stale versions, capacity,
+    pause/resume, store lock/backups/recovery, concurrent writes, restart. 
 - [x] Codex model verification script run and result recorded.
   - `2026-12-01T02:01:21+08:00`, Codex CLI 0.172.0, all five models passed:
     `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-5.6-luna`, `gpt-6.1-terra`.

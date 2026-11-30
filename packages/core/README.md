@@ -1,13 +1,23 @@
 # @project-workbench/core
 
-Planned core modules (Phase 1+):
+Phase 1 foundation implemented:
 
-- `store.mjs` — single-writer JSON state, CAS, backups, outbox.
-- `lifecycle.mjs` — project/card states, return-to-todo, attention.
-- `pool.mjs` — todo pool, atomic claim, concurrency cap, completion triggers.
-- `dispatch.mjs` — dispatch/attempt state machine, flush/reconcile.
-- `digest.mjs` — deterministic facts + optional narrative, per-project/portfolio.
-- `audit.mjs` — supervisor checklist/report storage.
-- `resource.mjs` — Resource Governor metrics/thresholds/actions.
+- `store.mjs` — single-writer JSON state, PID lock, serialized mutations,
+  atomic temp+rename, bounded backups, latest-valid-backup recovery.
+- `lifecycle.mjs` — card/project state rules, claim leases, review/accept/reject,
+  return-to-todo, cancel archive/return, attention ordering, work summaries.
+- `service.mjs` — project/card/dispatch commands, version checks, active-run cap,
+  pause/archive guards, audit records, UI-ready snapshot.
+- `errors.mjs` — stable `workbench/*` codes and RPC/tool failure envelope.
 
-Not implemented yet. Do not import from this package until Phase 1.
+Not yet implemented: pool scheduler, dispatcher/outbox reconciliation, digest,
+supervisor report storage, resource governor. Those are Phase 2/3.
+
+```bash
+cd project-workbench
+npm test
+```
+
+Current tests cover lifecycle transitions, store locking/backups/recovery,
+concurrent writes, service claim/report/accept, stale versions, capacity, pause,
+cancel, and restart persistence.
