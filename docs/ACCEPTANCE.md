@@ -61,8 +61,10 @@ Updated: 2026-12-01 (Phase 0 start)
   read-only review count verified. Session `4a29fdb9-...`.
 - [x] `npm run validate` with no path validates all six project manifests.
 - [x] Client panel React render smoke: title/project/card/steward dock/buttons/
-  resource chip all present via fake RPC. Pixel/click-through browser verification
-  remains pending (bridge disconnected).
+  resource chip all present via fake RPC.
+- [x] Client click smoke: rendered "联系管家"/"独立审核" buttons called the session
+  RPC and opened the returned sessions. Pixel-level browser verification remains
+  pending (bridge disconnected).
 - [x] Live dispatch through a real project-main Session: created, Team on,
   preset mounted, brief prompted, `workbench_pool` + `workbench_claim` called,
   card moved to in_progress with a dispatch and claim. See `docs/LIVE-SPIKE.md`.
