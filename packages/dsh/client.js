@@ -262,7 +262,7 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = React.useState(false)
       const [showProjectForm, setShowProjectForm] = React.useState(false)
       const [showCardForm, setShowCardForm] = React.useState(false)
-      const [projectDraft, setProjectDraft] = React.useState({ name: '', kind: 'agent', visibility: 'normal' })
+      const [projectDraft, setProjectDraft] = React.useState({ name: '', cwd: '', acceptance: '', kind: 'agent', visibility: 'normal' })
       const [cardDraft, setCardDraft] = React.useState({ title: '', requirement: '', acceptance: '' })
       const [showSteward, setShowSteward] = React.useState(true)
       const [latestDigest, setLatestDigest] = React.useState(null)
@@ -348,8 +348,17 @@ window.__ModuleLoader__.load({
       const sendSteward = () => sendStewardText(stewardInput)
 
       const createProject = async () => {
+        const cwd = projectDraft.cwd.trim()
+        const acceptance = projectDraft.acceptance.trim()
         const project = await run(() => api.createProject({
           name: projectDraft.name.trim(),
+          ...(cwd ? { repo: cwd, cwd } : {}),
+          ...(acceptance ? { acceptance: [{ id: 'a1', criteria: acceptance }] } : {}),
+          models: {
+            planner: 'deepseek-account/deepseek-v4-pro',
+            executor: 'deepseek-account/deepseek-flash',
+            visual: null,
+          },
           kind: projectDraft.kind,
           visibility: projectDraft.visibility,
           adapter: 'dsh',
@@ -357,7 +366,7 @@ window.__ModuleLoader__.load({
         if (project) {
           setSelectedId(project.id)
           setShowProjectForm(false)
-          setProjectDraft({ name: '', kind: 'agent', visibility: 'normal' })
+          setProjectDraft({ name: '', cwd: '', acceptance: '', kind: 'agent', visibility: 'normal' })
         }
       }
 
@@ -440,6 +449,13 @@ window.__ModuleLoader__.load({
                     placeholder: '例如：热点追踪',
                     onChange: event => setProjectDraft({ ...projectDraft, name: event.target.value }),
                   })),
+                h(Field, { label: '项目目录' },
+                  h('input', {
+                    style: { ...S.input, minWidth: '260px' },
+                    value: projectDraft.cwd,
+                    placeholder: '/Users/you/project',
+                    onChange: event => setProjectDraft({ ...projectDraft, cwd: event.target.value }),
+                  })),
                 h(Field, { label: 'kind' },
                   h('select', {
                     style: S.input,
@@ -452,6 +468,13 @@ window.__ModuleLoader__.load({
                     value: projectDraft.visibility,
                     onChange: event => setProjectDraft({ ...projectDraft, visibility: event.target.value }),
                   }, h('option', { value: 'normal' }, 'normal'), h('option', { value: 'masked' }, 'masked'), h('option', { value: 'muted' }, 'muted'))),
+                h(Field, { label: '项目验收标准（一行，可选）' },
+                  h('input', {
+                    style: { ...S.input, minWidth: '260px' },
+                    value: projectDraft.acceptance,
+                    placeholder: '例如：功能通过测试且 Review 通过',
+                    onChange: event => setProjectDraft({ ...projectDraft, acceptance: event.target.value }),
+                  })),
                 h(Button, {
                   primary: true,
                   disabled: busy || projectDraft.name.trim().length === 0,
