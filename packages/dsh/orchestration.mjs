@@ -256,33 +256,30 @@ export function createOrchestrator(options) {
     })
   }
 
-  let stewardSessionId = null
-
-  async function ensureSteward() {
+  async function ensureRoleSession({ settingsKey, preset, title, allow }) {
     requireCtx()
-    const preset = 'creation-steward'
     const setup = async agentCtx => {
       await ctx.agentPresets.mount(agentCtx, preset)
-      // The steward may only act through the workbench tool; keep external
-      // delegation and browser access out of its global tool view.
-      agentCtx.tools.restrict({ allow: ['workbench_steward', 'workbench_ping'] })
+      agentCtx.tools.restrict({ allow })
     }
-    if (stewardSessionId) {
-      const live = ctx.agents.get(stewardSessionId)
+    const core = await service()
+    const persisted = core.getSettings()[settingsKey]
+    if (persisted) {
+      const live = ctx.agents.get(persisted)
       if (live) {
         await ctx.agentTeams.setEnabled(live, false, AbortSignal.timeout(30_000))
-        return { sessionId: stewardSessionId, created: false }
+        return { sessionId: persisted, created: false }
       }
       try {
         const handle = await ctx.agents.resume({
-          resumeSessionId: stewardSessionId,
+          resumeSessionId: persisted,
           signal: AbortSignal.timeout(60_000),
           setup,
         })
         await ctx.agentTeams.setEnabled(handle.agent, false, AbortSignal.timeout(30_000))
-        return { sessionId: stewardSessionId, created: false }
+        return { sessionId: persisted, created: false }
       } catch {
-        stewardSessionId = null
+        // The persisted session no longer exists; create a fresh one below.
       }
     }
     const sessionId = idFactory()
@@ -295,61 +292,32 @@ export function createOrchestrator(options) {
       ...(agentOptions === undefined ? {} : { agentOptions }),
     })
     await ctx.agentTeams.setEnabled(handle.agent, false, AbortSignal.timeout(30_000))
-    stewardSessionId = sessionId
+    await core.updateSettings({ [settingsKey]: sessionId }, { actor: { role: 'owner', id: 'host' } })
     if (typeof ctx.sessionController.rename === 'function') {
       await ctx.sessionController.rename({
         sessionId,
-        title: '[管家] 项目工作台',
+        title,
       }).catch(() => {})
     }
     return { sessionId, created: true }
   }
 
-  let supervisorSessionId = null
+  async function ensureSteward() {
+    return ensureRoleSession({
+      settingsKey: 'stewardSessionId',
+      preset: 'creation-steward',
+      title: '[管家] 项目工作台',
+      allow: ['workbench_steward', 'workbench_ping'],
+    })
+  }
 
   async function ensureSupervisor() {
-    requireCtx()
-    const preset = 'creation-supervisor'
-    const setup = async agentCtx => {
-      await ctx.agentPresets.mount(agentCtx, preset)
-      agentCtx.tools.restrict({ allow: ['workbench_supervisor', 'workbench_ping'] })
-    }
-    if (supervisorSessionId) {
-      const live = ctx.agents.get(supervisorSessionId)
-      if (live) {
-        await ctx.agentTeams.setEnabled(live, false, AbortSignal.timeout(30_000))
-        return { sessionId: supervisorSessionId, created: false }
-      }
-      try {
-        const handle = await ctx.agents.resume({
-          resumeSessionId: supervisorSessionId,
-          signal: AbortSignal.timeout(60_000),
-          setup,
-        })
-        await ctx.agentTeams.setEnabled(handle.agent, false, AbortSignal.timeout(30_000))
-        return { sessionId: supervisorSessionId, created: false }
-      } catch {
-        supervisorSessionId = null
-      }
-    }
-    const sessionId = idFactory()
-    const agentOptions = routeFrom('deepseek-account/deepseek-v4-pro')
-    const handle = await ctx.agents.create({
-      sessionId,
-      meta: { agentPreset: preset },
-      signal: AbortSignal.timeout(120_000),
-      setup,
-      ...(agentOptions === undefined ? {} : { agentOptions }),
+    return ensureRoleSession({
+      settingsKey: 'supervisorSessionId',
+      preset: 'creation-supervisor',
+      title: '[审核] 项目工作台',
+      allow: ['workbench_supervisor', 'workbench_ping'],
     })
-    await ctx.agentTeams.setEnabled(handle.agent, false, AbortSignal.timeout(30_000))
-    supervisorSessionId = sessionId
-    if (typeof ctx.sessionController.rename === 'function') {
-      await ctx.sessionController.rename({
-        sessionId,
-        title: '[审核] 项目工作台',
-      }).catch(() => {})
-    }
-    return { sessionId, created: true }
   }
 
   function projectMainStatus(project) {

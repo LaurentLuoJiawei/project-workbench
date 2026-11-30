@@ -17,6 +17,7 @@ async function setup(t) {
   const dir = await mkdtemp(join(tmpdir(), 'workbench-orch-'))
   const service = await WorkbenchService.open({ filePath: join(dir, 'state.json'), clock: () => NOW })
   const created = []
+  const resumed = []
   const mounted = []
   const restrictions = []
   const prompts = []
@@ -36,8 +37,11 @@ async function setup(t) {
       get() {
         return undefined
       },
-      async resume() {
-        throw new Error('no cold session in test')
+      async resume(options) {
+        resumed.push(options)
+        const agent = fakeAgent(options.resumeSessionId)
+        await options.setup?.({ tools: { restrict() {} } }, agent)
+        return { agent }
       },
     },
     agentPresets: {
@@ -78,7 +82,7 @@ async function setup(t) {
     await service.close().catch(() => {})
     await rm(dir, { recursive: true, force: true })
   })
-  return { service, orchestrator, ctx, created, mounted, restrictions, prompts, team, renames, flushed }
+  return { service, orchestrator, ctx, created, resumed, mounted, restrictions, prompts, team, renames, flushed }
 }
 
 test('roleOf recognizes the three preset roles', async t => {
@@ -127,7 +131,7 @@ test('dispatch creates a project main, enables Team, prompts and flushes', async
 })
 
 test('ensureSupervisor creates a read-only v4-pro audit session', async t => {
-  const { orchestrator, created, mounted, restrictions, team, renames } = await setup(t)
+  const { service, orchestrator, created, mounted, restrictions, team, renames } = await setup(t)
   const result = await orchestrator.ensureSupervisor()
   assert.equal(result.created, true)
   assert.equal(created[0].meta.agentPreset, 'creation-supervisor')
@@ -136,10 +140,11 @@ test('ensureSupervisor creates a read-only v4-pro audit session', async t => {
   assert.deepEqual(team, [{ sessionId: result.sessionId, enabled: false }])
   assert.equal(renames[0].title, '[审核] 项目工作台')
   assert.deepEqual(restrictions, [{ allow: ['workbench_supervisor', 'workbench_ping'] }])
+  assert.equal(service.getSettings().supervisorSessionId, result.sessionId)
 })
 
 test('ensureSteward creates a v4-pro steward with Team off and its preset mounted', async t => {
-  const { orchestrator, created, mounted, restrictions, team, renames } = await setup(t)
+  const { service, orchestrator, created, mounted, restrictions, team, renames } = await setup(t)
   const result = await orchestrator.ensureSteward()
   assert.equal(result.created, true)
   assert.equal(created[0].meta.agentPreset, 'creation-steward')
@@ -148,6 +153,42 @@ test('ensureSteward creates a v4-pro steward with Team off and its preset mounte
   assert.deepEqual(team, [{ sessionId: result.sessionId, enabled: false }])
   assert.equal(renames[0].title, '[管家] 项目工作台')
   assert.deepEqual(restrictions, [{ allow: ['workbench_steward', 'workbench_ping'] }])
+  assert.equal(service.getSettings().stewardSessionId, result.sessionId)
+})
+
+test('role sessions resume from persisted settings after a plugin reload', async t => {
+  const { service, orchestrator, ctx, resumed, created, team } = await setup(t)
+  const createdSteward = await orchestrator.ensureSteward()
+  const createdSupervisor = await orchestrator.ensureSupervisor()
+  assert.equal(service.getSettings().stewardSessionId, createdSteward.sessionId)
+  assert.equal(service.getSettings().supervisorSessionId, createdSupervisor.sessionId)
+
+  // Simulate a plugin reload: fresh orchestrator whose service only carries
+  // the persisted settings (the agent registry starts empty).
+  ctx.agents.get = () => undefined
+  const settingsCore = {
+    getSettings: () => ({
+      stewardSessionId: createdSteward.sessionId,
+      supervisorSessionId: createdSupervisor.sessionId,
+    }),
+    updateSettings: async patch => patch,
+  }
+  const reloaded = createOrchestrator({
+    ctx,
+    getService: async () => settingsCore,
+    clock: () => NOW,
+    idFactory: () => 'unused-id',
+  })
+  const before = resumed.length
+  const resumedSteward = await reloaded.ensureSteward()
+  assert.equal(resumedSteward.created, false)
+  assert.equal(resumedSteward.sessionId, createdSteward.sessionId)
+  const resumedSupervisor = await reloaded.ensureSupervisor()
+  assert.equal(resumedSupervisor.created, false)
+  assert.equal(resumedSupervisor.sessionId, createdSupervisor.sessionId)
+  assert.equal(resumed.length - before, 2)
+  assert.equal(created.length, 2) // only the first generation created sessions
+  assert.equal(team.filter(item => item.sessionId === createdSteward.sessionId).length, 2)
 })
 
 test('a live project main is reused and pool/claim/report work for its session', async t => {

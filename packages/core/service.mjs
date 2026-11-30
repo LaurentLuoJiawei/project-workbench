@@ -184,7 +184,7 @@ export class WorkbenchService {
       projects,
       cards,
       dispatches: Object.values(state.dispatches).sort((left, right) => left.createdAt.localeCompare(right.createdAt)),
-      settings: structuredClone(state.settings),
+      settings: structuredClone(state.settings ?? {}),
     }
   }
 
@@ -577,6 +577,32 @@ export class WorkbenchService {
       return state
     })
     return next.cards[cardId]
+  }
+
+  /**
+   * Read the durable workbench settings (e.g. steward/supervisor session ids).
+   * @returns {object} settings copy.
+   */
+  getSettings() {
+    return structuredClone(this.#store.snapshot().settings ?? {})
+  }
+
+  /**
+   * Merge a settings patch into durable state.
+   * @param {object} patch - settings fields to write.
+   * @param {object} input - optional actor/clock-independent options.
+   * @returns {Promise<object>} updated settings copy.
+   */
+  async updateSettings(patch, input = {}) {
+    requireObject(patch, 'patch')
+    const now = nowOf(this.#clock)
+    const next = await this.#store.update(state => {
+      state.settings ??= {}
+      Object.assign(state.settings, patch)
+      audit(state, { actor: actorId(input.actor ?? 'owner'), action: 'settings.update' }, now)
+      return state
+    })
+    return structuredClone(next.settings)
   }
 
   /**

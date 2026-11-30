@@ -142,3 +142,23 @@ test('persists projects and cards across a service restart', async t => {
   assert.equal(snapshot.cards.length, 1)
   assert.equal(second.getCard('c1').title, 'c1')
 })
+test('settings merge into durable state and survive a restart', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'workbench-settings-'))
+  const filePath = join(dir, 'state.json')
+  const service = await WorkbenchService.open({ filePath, clock: () => NOW })
+  t.after(async () => {
+    await service.close().catch(() => {})
+    await rm(dir, { recursive: true, force: true })
+  })
+  assert.deepEqual(service.getSettings(), {})
+  const updated = await service.updateSettings({ stewardSessionId: 'steward-1', supervisorSessionId: 'supervisor-1' }, { actor: { role: 'owner', id: 'host' } })
+  assert.deepEqual(updated, { stewardSessionId: 'steward-1', supervisorSessionId: 'supervisor-1' })
+  assert.deepEqual(service.snapshot().settings, { stewardSessionId: 'steward-1', supervisorSessionId: 'supervisor-1' })
+  await service.close()
+  const reopened = await WorkbenchService.open({ filePath, clock: () => NOW })
+  t.after(async () => {
+    await reopened.close().catch(() => {})
+    await rm(dir, { recursive: true, force: true })
+  })
+  assert.deepEqual(reopened.getSettings(), { stewardSessionId: 'steward-1', supervisorSessionId: 'supervisor-1' })
+})
