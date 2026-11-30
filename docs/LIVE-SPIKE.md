@@ -133,3 +133,25 @@ On reload the pool scheduler again created a project main
 The card moved to `in_progress`; this verifies the index-claim path. The main
 also had `codex_astra/sol/luna/terra` and native `subagent` available.
 At the end of this record it was still working; no second report was accepted.
+
+
+## Fourth live run: index claim completes + steward accept (2026-12-01)
+
+The index-based claim succeeded: the project main claimed card
+`c_c0069e85...` with Host dispatch `d_9e5a408e-...`, used bash/glob/read to
+verify the existing tech-radar review, and called `workbench_report_done`.
+The card reached `review`.
+
+The new deterministic steward executor was then exercised through the dev
+bridge:
+
+- `/status` → active project, `review 1`, owner attention `review`.
+- `/accept` → card moved to `done`, owner acceptance recorded.
+- `/digest` → deterministic portfolio digest:
+  `1 个项目 · 已完成 2 · 暂无待办`.
+
+The steward command dock and the 09:30 digest scheduler are now wired into the
+Host and client (manual `/digest` remains available). The scheduler was unit
+tested; its 09:30 run was not live-fired because the local time was before
+09:30. The client dock was not visually verified because the browser bridge is
+still disconnected.

@@ -18,7 +18,7 @@ Updated: 2026-12-01 (Phase 0 start)
   (`state.get`, project/card create, claim/report/accept/reject/return/cancel),
   and a minimal board UI (project tabs, four columns, create project/card,
   accept/reject, simulated claim/report, pause/resume). 5 RPC tests added.
-- [x] `npm test`: **58/58 passing** (7 protocol + 37 core + 7 RPC + 3 orchestration + 1 tool helper + 3 scheduler/monitor = 58).
+- [x] `npm test`: **66/66 passing** (7 protocol + 39 core + 8 RPC + 3 orchestration + 1 tool helper + 3 scheduler/monitor + 2 steward + 2 digest = 66).
 - [x] Agent presets registered and active: `preset-creation-steward`,
   `preset-creation-project-main`, `preset-creation-worker`.
 - [x] `workbench_ping` tool registered and called successfully
@@ -41,8 +41,16 @@ Updated: 2026-12-01 (Phase 0 start)
 - [x] Claim reliability: pool returns 1-based `index`; `workbench_claim` accepts
   `index` and Host-generates `dispatchId`. Index claim verified live with dispatch
   `d_9e5a408e-4700-4346-9011-5f91c2f412a2`.
-- [ ] Native `subagent` completion with the fixed worker preset (the latest live
-  main was still working at the end of the record).
+- [x] Index claim completed live: second card moved to `review` via
+  `workbench_report_done`, then steward `/accept` moved it to `done`.
+- [x] Steward command dock executor (status/digest/dispatch/accept/reject/return/
+  create/audit/pause/resume) + RPC + panel dock; `/status`, `/accept`, `/digest`
+  verified live through the dev bridge.
+- [x] Daily digest scheduler at 09:30 Asia/Shanghai + manual `/digest`; unit
+  tested. 09:30 live fire not observed yet.
+- [ ] Native `subagent` completion with the fixed worker preset (tool is present;
+  latest main chose to do the review itself).
+- [ ] Browser visual verification of the panel/steward dock.
 - [x] Live dispatch through a real project-main Session: created, Team on,
   preset mounted, brief prompted, `workbench_pool` + `workbench_claim` called,
   card moved to in_progress with a dispatch and claim. See `docs/LIVE-SPIKE.md`.

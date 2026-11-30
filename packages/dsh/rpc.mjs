@@ -171,6 +171,10 @@ export function createRpcHandler(options) {
         const project = service.getProject(target.projectId)
         return { ok: true, value: auditCard({ card: target, project }) }
       }
+      case 'digest.latest':
+        return { ok: true, value: options.getLatestDigest?.() ?? null }
+      case 'digest.list':
+        return { ok: true, value: options.listDigests?.() ?? [] }
       case 'resources.get':
         return { ok: true, value: options.getResources?.() ?? { level: 'unknown' } }
       case 'card.dispatch':

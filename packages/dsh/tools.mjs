@@ -20,7 +20,7 @@ function requireAgent(exec) {
  * @param {object} ctx - Cordis context.
  * @param {{orchestrator: object, getService: () => Promise<object>}} deps - orchestration facade and service accessor.
  */
-export function registerWorkbenchTools(ctx, { orchestrator, getService }) {
+export function registerWorkbenchTools(ctx, { orchestrator, getService, steward }) {
   ctx.inject(['tools'], (toolCtx) => toolCtx.effect(() => {
     const disposers = []
     const register = (definition, options = {}) => {
@@ -116,9 +116,10 @@ export function registerWorkbenchTools(ctx, { orchestrator, getService }) {
         type: 'object',
         additionalProperties: false,
         properties: {
-          action: { type: 'string', enum: ['seed', 'dispatch', 'snapshot', 'main', 'reset', 'accept', 'reject'] },
+          action: { type: 'string', enum: ['seed', 'dispatch', 'snapshot', 'main', 'reset', 'accept', 'reject', 'steward'] },
           cardId: { type: 'string' },
           projectId: { type: 'string' },
+          text: { type: 'string' },
         },
         required: ['action'],
       },
@@ -206,6 +207,10 @@ export function registerWorkbenchTools(ctx, { orchestrator, getService }) {
         }
         if (args.action === 'reset') {
           return orchestrator.resetProjectMain(args.projectId ?? 'tech-radar')
+        }
+        if (args.action === 'steward') {
+          if (!steward) throw new WorkbenchError('workbench/unavailable', 'steward is not configured')
+          return steward.run(args.text ?? '/status', { projectId: args.projectId })
         }
         if (args.action === 'accept' || args.action === 'reject') {
           if (!args.cardId) throw new WorkbenchError('workbench/invalid-input', 'cardId is required')

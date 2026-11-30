@@ -18,6 +18,8 @@
     "orchestration.mjs",
     "pool-scheduler.mjs",
     "resource-monitor.mjs",
+    "digest-scheduler.mjs",
+    "steward.mjs",
     "tools.mjs",
     "tool-helper.mjs",
     "cordis.patch.yml",

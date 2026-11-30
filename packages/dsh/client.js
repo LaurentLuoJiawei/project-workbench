@@ -4,9 +4,9 @@
  * Plain JS on purpose: no build step yet. React comes from the DSH client
  * module table via the loader `require`.
  *
- * The "simulate claim/report" actions are temporary so the core/RPC/UI can be
- * exercised before the steward/project-main agent tools land. They are labeled
- * in the UI and will be replaced by agent-driven transitions.
+ * Cards trigger real dispatch/accept/reject actions. The steward command dock
+ * below the board sends owner commands through the deterministic steward RPC.
+ * The project-main agent owns claim/report transitions.
  */
 window.__ModuleLoader__.load({
   id: 'dsh-project-workbench',
@@ -257,6 +257,7 @@ window.__ModuleLoader__.load({
       const [projectDraft, setProjectDraft] = React.useState({ name: '', kind: 'agent', visibility: 'normal' })
       const [cardDraft, setCardDraft] = React.useState({ title: '', requirement: '', acceptance: '' })
       const [showSteward, setShowSteward] = React.useState(true)
+      const [latestDigest, setLatestDigest] = React.useState(null)
       const [stewardInput, setStewardInput] = React.useState('')
       const [stewardMessages, setStewardMessages] = React.useState([{
         role: 'steward',
@@ -266,8 +267,12 @@ window.__ModuleLoader__.load({
       const refresh = React.useCallback(async (silent = false) => {
         if (!silent) setBusy(true)
         try {
-          const value = await api.state()
+          const [value, scheduledDigest] = await Promise.all([
+            api.state(),
+            api.digestLatest().catch(() => null),
+          ])
           setSnapshot(value)
+          setLatestDigest(scheduledDigest)
           setSelectedId(current => value.projects.some(project => project.id === current)
             ? current
             : (value.projects[0]?.id ?? null))
@@ -369,8 +374,25 @@ window.__ModuleLoader__.load({
           h('span', { style: { flex: 1 } }),
           h(Button, { onClick: () => refresh(), disabled: busy }, '刷新'),
           h(Button, { onClick: () => setShowSteward(value => !value), disabled: busy }, showSteward ? '收起管家' : '管家'),
+          h(Button, { onClick: () => sendStewardText('/digest'), disabled: busy }, '日报'),
           h(Button, { onClick: () => setShowProjectForm(value => !value), disabled: busy }, '＋ 新建项目')),
         error ? h('div', { style: S.error, role: 'alert' }, error) : null,
+
+        latestDigest
+          ? h('div', { style: S.panel },
+              h('div', { style: { ...S.row, justifyContent: 'space-between' } },
+                h('strong', { style: { fontSize: '14px' } }, '今日日报'),
+                h(Button, { onClick: () => setLatestDigest(null) }, '收起')),
+              h('pre', {
+                style: {
+                  whiteSpace: 'pre-wrap',
+                  fontSize: '12px',
+                  lineHeight: 1.5,
+                  margin: '8px 0 0',
+                  opacity: 0.9,
+                },
+              }, latestDigest.text))
+          : null,
 
         showProjectForm
           ? h('div', { style: S.panel },
@@ -554,19 +576,14 @@ window.__ModuleLoader__.load({
         createProject: project => call('project.create', { project }),
         createCard: card => call('card.create', card),
         dispatch: cardId => call('card.dispatch', { cardId }),
-        claim: cardId => call('card.claim', { cardId }),
-        report: (cardId, dispatchId) => call('card.report', {
-          cardId,
-          dispatchId,
-          evidence: [{ id: 'ui-report', label: 'Phase 1 UI 模拟汇报' }],
-          note: 'Phase 1 UI 模拟汇报',
-        }),
         accept: cardId => call('card.accept', { cardId, note: 'UI 验收' }),
         reject: (cardId, note) => call('card.reject', { cardId, note }),
         cancel: (cardId, mode) => call('card.cancel', { cardId, mode, note: 'UI 取消' }),
         pause: projectId => call('project.pause', { projectId }),
         resume: projectId => call('project.resume', { projectId }),
         steward: (text, projectId) => call('steward.command', { text, projectId }),
+        digestLatest: () => call('digest.latest'),
+        digestList: () => call('digest.list'),
         openSession: sessionId => uiWorkspace?.openSession?.(sessionId),
       }
     }

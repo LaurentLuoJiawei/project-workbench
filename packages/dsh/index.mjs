@@ -6,13 +6,14 @@
  * - project-main session lifecycle + dispatch
  * - role-scoped workbench tools
  */
-import { createRpcHandler } from './rpc.mjs?workbench=2026-12-01T11'
-import { createWorkbenchHost } from './host-service.mjs?workbench=2026-12-01T11'
-import { createOrchestrator } from './orchestration.mjs?workbench=2026-12-01T11'
-import { registerWorkbenchTools } from './tools.mjs?workbench=2026-12-01T11'
-import { createPoolScheduler } from './pool-scheduler.mjs?workbench=2026-12-01T11'
-import { createResourceMonitor } from './resource-monitor.mjs?workbench=2026-12-01T11'
-import { createStewardCommands } from './steward.mjs?workbench=2026-12-01T11'
+import { createRpcHandler } from './rpc.mjs?workbench=2026-12-01T12'
+import { createWorkbenchHost } from './host-service.mjs?workbench=2026-12-01T12'
+import { createOrchestrator } from './orchestration.mjs?workbench=2026-12-01T12'
+import { registerWorkbenchTools } from './tools.mjs?workbench=2026-12-01T12'
+import { createPoolScheduler } from './pool-scheduler.mjs?workbench=2026-12-01T12'
+import { createResourceMonitor } from './resource-monitor.mjs?workbench=2026-12-01T12'
+import { createStewardCommands } from './steward.mjs?workbench=2026-12-01T12'
+import { createDigestScheduler } from './digest-scheduler.mjs?workbench=2026-12-01T12'
 
 const RPC_PATH = '/api/project-workbench'
 
@@ -92,6 +93,13 @@ export function apply(ctx) {
     onError: error => console.warn('[project-workbench] pool scheduler:', error?.message ?? error),
   })
   poolScheduler.start()
+  const digestScheduler = createDigestScheduler({
+    getService: () => host.getService(),
+    time: '09:30',
+    timeZone: 'Asia/Shanghai',
+    onError: error => console.warn('[project-workbench] digest scheduler:', error?.message ?? error),
+  })
+  digestScheduler.start()
   const steward = createStewardCommands({
     getService: () => host.getService(),
     orchestrator,
@@ -99,13 +107,17 @@ export function apply(ctx) {
   registerRpc(ctx, host, orchestrator, {
     getResources: () => resourceMonitor.getLast(),
     steward,
+    getLatestDigest: () => digestScheduler.getLatest(),
+    listDigests: () => digestScheduler.list(),
   })
   registerWorkbenchTools(ctx, {
     orchestrator,
     getService: () => host.getService(),
+    steward,
   })
   ctx.effect(() => () => {
     poolScheduler.stop()
+    digestScheduler.stop()
     resourceMonitor.stop()
     void host.close()
   }, 'project-workbench: lifecycle')

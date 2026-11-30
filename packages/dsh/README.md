@@ -20,6 +20,11 @@ DSH adapter for project-workbench.
   eligible todo cards, with signature/cooldown and a resource guard.
 - `resource-monitor.mjs` — RSS/free-memory/event-loop/agent sampling and
   core/resource decisions exposed over `resources.get`.
+- `digest-scheduler.mjs` — one deterministic digest per local day at 09:30
+  (configurable), plus manual digest RPC.
+- `steward.mjs` — deterministic steward commands that mutate the canonical
+  state (dispatch/accept/reject/return/create/audit).
+- `audit.mjs` (core) — read-only supervisor checklist.
 - RPC `digest.get` uses the deterministic core digest.
 - `tool-helper.mjs` — public ToolDefinition shape without importing DSH
   packages.
