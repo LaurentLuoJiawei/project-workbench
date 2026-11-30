@@ -18,6 +18,7 @@ const SIMULATED_MAIN = { role: 'project-main', id: 'ui-simulated-main' }
  */
 export function createRpcHandler(options) {
   const endpoint = options.endpoint ?? 'project-workbench'
+  const orchestrator = options.orchestrator
   if (typeof options.getService !== 'function') throw new Error('getService is required')
 
   function reply(rpcId, result) {

@@ -158,6 +158,27 @@ test('card.dispatch is blocked under hard resource pressure', async t => {
   assert.equal(result.result.error.code, 'workbench/resource-pressure')
 })
 
+test('steward/supervisor session RPCs use the orchestrator', async t => {
+  const calls = []
+  const { handler } = await setup(t, {
+    orchestrator: {
+      async ensureSteward() { calls.push('steward'); return { sessionId: 'steward-1', created: true } },
+      async ensureSupervisor() { calls.push('supervisor'); return { sessionId: 'supervisor-1', created: true } },
+    },
+    getLatestDigest: () => ({ generatedAt: NOW, text: 'digest' }),
+  })
+  const steward = await call(handler, 'steward.session')
+  assert.equal(steward.result.ok, true)
+  assert.equal(steward.result.value.sessionId, 'steward-1')
+  const supervisor = await call(handler, 'supervisor.session')
+  assert.equal(supervisor.result.ok, true)
+  assert.equal(supervisor.result.value.sessionId, 'supervisor-1')
+  const latest = await call(handler, 'digest.latest')
+  assert.equal(latest.result.ok, true)
+  assert.equal(latest.result.value.text, 'digest')
+  assert.deepEqual(calls, ['steward', 'supervisor'])
+})
+
 test('digest.get and resources.get are exposed over RPC', async t => {
   const { handler } = await setup(t, {
     getResources: () => ({ at: NOW, decision: { level: 'ok' }, sample: { rssBytes: 1 } }),
