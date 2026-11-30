@@ -258,8 +258,7 @@ export function createOrchestrator(options) {
     })
   }
 
-  const STEWARD_DENY = ['workbench_pool', 'workbench_claim', 'workbench_report_done',
-    'workbench_supervisor', 'subagent_codex', 'dispatch_cli_task',
+  const ROLE_BASE_DENY = ['subagent_codex', 'dispatch_cli_task',
     'team_task_create', 'team_task_get', 'team_task_list', 'team_task_update',
     'load_workspace_dependencies', 'working_directory',
     'browser_back', 'browser_click', 'browser_clipboard', 'browser_close_tab',
@@ -267,7 +266,8 @@ export function createOrchestrator(options) {
     'browser_navigate', 'browser_open_tab', 'browser_press', 'browser_reload',
     'browser_screenshot', 'browser_scroll', 'browser_snapshot', 'browser_type',
     'browser_upload', 'browser_wait']
-  const SUPERVISOR_DENY = [...STEWARD_DENY, 'workbench_steward']
+  const STEWARD_DENY = [...ROLE_BASE_DENY, 'workbench_supervisor']
+  const SUPERVISOR_DENY = [...ROLE_BASE_DENY, 'workbench_steward']
 
   async function ensureRoleSession({ settingsKey, preset, title, deny }) {
     requireCtx()

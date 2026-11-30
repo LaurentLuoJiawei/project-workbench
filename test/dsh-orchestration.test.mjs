@@ -153,7 +153,7 @@ test('ensureSteward creates a v4-pro steward with Team off and its preset mounte
   assert.deepEqual(created[0].agentOptions, { provider: 'deepseek-account', model: 'deepseek-v4-pro' })
   assert.deepEqual(team, [{ sessionId: result.sessionId, enabled: false }])
   assert.equal(renames[0].title, '[管家] 项目工作台')
-  assert.ok(restrictions[0].deny.includes('workbench_pool'))
+  assert.ok(restrictions[0].deny.includes('workbench_supervisor'))
   assert.ok(restrictions[0].deny.includes('subagent_codex'))
   assert.equal(service.getSettings().stewardSessionId, result.sessionId)
 })
