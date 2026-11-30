@@ -2,10 +2,39 @@
  * Host resource sampling + decision. Node/OS facts are collected here; the
  * thresholds and action policy live in core/resource.mjs.
  */
+import { execFileSync } from 'node:child_process'
 import { stat } from 'node:fs/promises'
 import os from 'node:os'
 import { monitorEventLoopDelay } from 'node:perf_hooks'
 import { DEFAULT_RESOURCE_THRESHOLDS, evaluateResources } from '../core/resource.mjs'
+
+/**
+ * Parse macOS `vm_stat` into reclaimable memory (free + inactive + speculative
+ * + purgeable). `os.freemem()` on macOS reports only truly free pages and drops
+ * to tens of MB during normal cache-heavy use; using it directly creates false
+ * emergency pressure.
+ * @param {string} output - vm_stat output.
+ * @returns {number|null} available bytes, or null when the format is unknown.
+ */
+export function parseVmStatAvailableBytes(output) {
+  const pageSize = Number(output.match(/page size of (\d+) bytes/u)?.[1])
+  if (!Number.isSafeInteger(pageSize) || pageSize <= 0) return null
+  const pages = label => {
+    const match = output.match(new RegExp(`Pages ${label}:\\s+(\\d+)`, 'u'))
+    return match ? Number(match[1]) : 0
+  }
+  const total = pages('free') + pages('inactive') + pages('speculative') + pages('purgeable')
+  return total * pageSize
+}
+
+function availableMemoryBytes() {
+  if (process.platform !== 'darwin') return os.freemem()
+  try {
+    const parsed = parseVmStatAvailableBytes(execFileSync('vm_stat', { encoding: 'utf8' }))
+    if (parsed !== null) return parsed
+  } catch {}
+  return os.freemem()
+}
 
 export function createResourceMonitor(options) {
   const {
@@ -43,7 +72,7 @@ export function createResourceMonitor(options) {
     }
     const sample = {
       rssBytes: memory.rss,
-      freeMemBytes: os.freemem(),
+      freeMemBytes: availableMemoryBytes(),
       eventLoopLagMs: lagMs,
       workersGlobal: agentCounts(),
       workersProject: 0,

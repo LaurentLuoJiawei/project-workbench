@@ -6,14 +6,14 @@
  * - project-main session lifecycle + dispatch
  * - role-scoped workbench tools
  */
-import { createRpcHandler } from './rpc.mjs?workbench=2026-12-01T20'
-import { createWorkbenchHost } from './host-service.mjs?workbench=2026-12-01T20'
-import { createOrchestrator } from './orchestration.mjs?workbench=2026-12-01T20'
-import { registerWorkbenchTools } from './tools.mjs?workbench=2026-12-01T20'
-import { createPoolScheduler } from './pool-scheduler.mjs?workbench=2026-12-01T20'
-import { createResourceMonitor } from './resource-monitor.mjs?workbench=2026-12-01T20'
-import { createStewardCommands } from './steward.mjs?workbench=2026-12-01T20'
-import { createDigestScheduler } from './digest-scheduler.mjs?workbench=2026-12-01T20'
+import { createRpcHandler } from './rpc.mjs?workbench=2026-12-01T21'
+import { createWorkbenchHost } from './host-service.mjs?workbench=2026-12-01T21'
+import { createOrchestrator } from './orchestration.mjs?workbench=2026-12-01T21'
+import { registerWorkbenchTools } from './tools.mjs?workbench=2026-12-01T21'
+import { createPoolScheduler } from './pool-scheduler.mjs?workbench=2026-12-01T21'
+import { createResourceMonitor } from './resource-monitor.mjs?workbench=2026-12-01T21'
+import { createStewardCommands } from './steward.mjs?workbench=2026-12-01T21'
+import { createDigestScheduler } from './digest-scheduler.mjs?workbench=2026-12-01T21'
 
 const RPC_PATH = '/api/project-workbench'
 
