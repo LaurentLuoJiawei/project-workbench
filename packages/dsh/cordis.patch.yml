@@ -40,9 +40,9 @@
       name: '@deepseek-ai/dsh-agent-preset'
       config:
         id: creation-steward
-        name: 项目管家
+        name: 工作台 · 管家（内部）
         description: 工作台唯一对话入口；管理项目、卡片、派单和验收转达。不直接联系项目 worker。
-        order: 50
+        order: 900
         plugins:
           - id: persona
             name: '@deepseek-ai/dsh-persona'
@@ -92,9 +92,9 @@
       name: '@deepseek-ai/dsh-agent-preset'
       config:
         id: creation-supervisor
-        name: 项目审核 agent
+        name: 工作台 · 审核（内部）
         description: 独立只读审核 agent；给出可见清单和建议，不做实现、不派单、不验收。
-        order: 52
+        order: 902
         plugins:
           - id: persona
             name: '@deepseek-ai/dsh-persona'
@@ -144,9 +144,9 @@
       name: '@deepseek-ai/dsh-agent-preset'
       config:
         id: creation-project-main
-        name: 项目主 agent
+        name: 工作台 · 项目主（内部）
         description: 每个项目一个 root Session；查池、claim、委派 worker、回报进度和完成证据。
-        order: 51
+        order: 901
         plugins:
           - id: persona
             name: '@deepseek-ai/dsh-persona'
@@ -249,9 +249,9 @@
       name: '@deepseek-ai/dsh-agent-preset'
       config:
         id: creation-worker
-        name: 项目 worker
+        name: 工作台 · worker（内部）
         description: 项目主创建的执行 worker；只做被派的具体工作，不管理项目、不接受验收。
-        order: 52
+        order: 903
         plugins:
           - id: persona
             name: '@deepseek-ai/dsh-persona'
