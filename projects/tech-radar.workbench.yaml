@@ -1,0 +1,32 @@
+protocol: workbench/v1
+project:
+  id: tech-radar
+  name: 热点追踪工作台
+  description: 技术热点追踪、证据核对与本地 Review 工作台；首个试点项目。
+  kind: agent
+  repo: /Users/luojiawei/Desktop/创作工作台
+  cwd: /Users/luojiawei/Desktop/创作工作台
+  visibility: normal
+  adapter: dsh
+  priority: high
+  models:
+    planner: deepseek-account/deepseek-v4-pro
+    executor: deepseek-account/deepseek-flash
+    visual: null
+  acceptance:
+    - id: daily-review
+      criteria: 能在本地工作台看到一轮热点追踪的主推题、两分钟解释、证据链接和覆盖缺口，并完成一次人工 Review。
+    - id: reproducible
+      criteria: 相同 report.json 重渲染结果一致；缺采或断线不会阻止本地日报生成。
+    - id: evidence
+      criteria: 主推题至少引用一条一手或独立证据；转载和讨论不能单独支撑技术主张。
+  reporting:
+    events:
+      - task.created
+      - task.returned
+      - run.finished
+      - run.failed
+  tags:
+    - content
+    - research
+    - pilot

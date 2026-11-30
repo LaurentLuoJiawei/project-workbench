@@ -1,0 +1,28 @@
+protocol: workbench/v1
+project:
+  id: feasibility
+  name: 可行性调研
+  description: 通用可行性调研项目；具体主题、问题和证据标准开工时补充。
+  kind: hybrid
+  repo: null
+  cwd: null
+  visibility: normal
+  adapter: dsh
+  priority: medium
+  models:
+    planner: deepseek-account/deepseek-v4-pro
+    executor: deepseek-account/deepseek-flash
+    visual: null
+  acceptance:
+    - id: question
+      criteria: 调研问题、目标读者和决策用途写清楚，不用“了解一下”代替验收标准。
+    - id: evidence
+      criteria: 关键结论至少有一个可核对的来源；未核实内容明确标注。
+  reporting:
+    events:
+      - task.created
+      - task.returned
+      - run.finished
+      - run.failed
+  tags:
+    - research

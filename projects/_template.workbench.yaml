@@ -1,0 +1,29 @@
+# Copy this file into a DSH project as workbench.project.yaml, then run:
+#   node <project-workbench>/packages/cli/src/cli.mjs validate workbench.project.yaml
+# Change kind to agent and set repo/cwd for an agent-managed project.
+protocol: workbench/v1
+project:
+  id: example-project
+  name: 示例项目
+  description: 一句话说明这个项目要交付什么、给谁用。
+  kind: hybrid
+  repo: null
+  cwd: null
+  visibility: normal
+  adapter: dsh
+  priority: medium
+  models:
+    planner: deepseek-account/deepseek-v4-pro
+    executor: deepseek-account/deepseek-flash
+    visual: null
+  acceptance:
+    - id: deliverable
+      criteria: 用可核对的方式说明完成标准，不写“做完/做好”。
+  reporting:
+    events:
+      - task.created
+      - task.returned
+      - run.finished
+      - run.failed
+  tags:
+    - example

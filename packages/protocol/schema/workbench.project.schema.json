@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://project-workbench.local/schema/workbench.project.schema.json",
+  "title": "workbench.project",
+  "description": "Project manifest accepted by the project-workbench adapter contract (protocol workbench/v1).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol", "project"],
+  "properties": {
+    "protocol": {
+      "const": "workbench/v1"
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "kind", "adapter", "visibility"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{1,63}$",
+          "description": "Stable project id; lowercase letters, digits, hyphens."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "kind": {
+          "enum": ["agent", "manual", "hybrid"],
+          "description": "agent: DSH project main manages workers; manual: cards are moved manually; hybrid: both."
+        },
+        "repo": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "Project repository path. Required for kind=agent."
+        },
+        "cwd": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "Working directory for the project main. Defaults to repo."
+        },
+        "visibility": {
+          "enum": ["normal", "masked", "muted"],
+          "description": "normal: default view; masked: hidden from default view; muted: no wakes/digest inclusion."
+        },
+        "adapter": {
+          "enum": ["dsh", "manual"],
+          "description": "Runtime adapter. v1 supports dsh and manual only."
+        },
+        "priority": {
+          "enum": ["low", "medium", "high", "urgent"]
+        },
+        "models": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "planner": {
+              "type": ["string", "null"],
+              "description": "provider/model route for planning; null means workspace default."
+            },
+            "executor": {
+              "type": ["string", "null"],
+              "description": "provider/model route for execution workers."
+            },
+            "visual": {
+              "type": ["string", "null"],
+              "description": "provider/model route for multimodal workers."
+            }
+          }
+        },
+        "acceptance": {
+          "type": "array",
+          "description": "Acceptance criteria used by the supervisor's audit checklist.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "criteria"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              "criteria": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              }
+            }
+          }
+        },
+        "reporting": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true,
+              "description": "Events the project adapter may emit; unknown events are rejected by the adapter."
+            }
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      }
+    }
+  }
+}

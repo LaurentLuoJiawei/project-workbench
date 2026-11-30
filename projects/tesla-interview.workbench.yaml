@@ -1,0 +1,25 @@
+protocol: workbench/v1
+project:
+  id: tesla-interview
+  name: Tesla 面试准备
+  description: 面试准备资料与练习计划；手动项目，不派 agent。
+  kind: manual
+  repo: null
+  cwd: null
+  visibility: masked
+  adapter: manual
+  priority: medium
+  models:
+    planner: null
+    executor: null
+    visual: null
+  acceptance:
+    - id: practice
+      criteria: 完成一轮按岗位要求组织的模拟问答，并记录薄弱点和下一轮改进。
+  reporting:
+    events:
+      - task.created
+      - task.returned
+  tags:
+    - personal
+    - manual

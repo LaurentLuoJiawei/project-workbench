@@ -1,0 +1,28 @@
+protocol: workbench/v1
+project:
+  id: creation-workbench
+  name: 创作工作台
+  description: 创作工作台产品线（Obsidian 插件、知识内核、Chrome 阅读伴侣）；作为工作台的一个 DSH 项目登记。
+  kind: agent
+  repo: /Users/luojiawei/Desktop/创作工作台
+  cwd: /Users/luojiawei/Desktop/创作工作台
+  visibility: normal
+  adapter: dsh
+  priority: medium
+  models:
+    planner: deepseek-account/deepseek-v4-pro
+    executor: deepseek-account/deepseek-flash
+    visual: null
+  acceptance:
+    - id: stage-a
+      criteria: 用真实草稿完成规则回放，核心规则 precision ≥60%、recall ≥50%，代码/引用/标题误触发为 0。
+    - id: plugin-acceptance
+      criteria: 在 Obsidian 里完成一次真实的规则提示、学习门、知识卡、保存重开流程，并留下验收记录。
+  reporting:
+    events:
+      - task.created
+      - task.returned
+      - run.finished
+      - run.failed
+  tags:
+    - product

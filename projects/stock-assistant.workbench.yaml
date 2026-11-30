@@ -1,0 +1,28 @@
+protocol: workbench/v1
+project:
+  id: stock-assistant
+  name: 股票助手
+  description: 个人股票助手项目；数据源、分析流程和输出边界待开工时明确。
+  kind: hybrid
+  repo: null
+  cwd: null
+  visibility: normal
+  adapter: dsh
+  priority: medium
+  models:
+    planner: deepseek-account/deepseek-v4-pro
+    executor: deepseek-account/deepseek-flash
+    visual: null
+  acceptance:
+    - id: data-boundary
+      criteria: 明确数据来源、更新频率、失败回退和不可用时的展示方式。
+    - id: decision-log
+      criteria: 每次分析结论都能追溯到数据快照和明确的假设，不把模型猜测当事实。
+  reporting:
+    events:
+      - task.created
+      - task.returned
+      - run.finished
+      - run.failed
+  tags:
+    - personal

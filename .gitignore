@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+*.log
+.env*
+test-results/
+coverage/
+docs/aesthetic/assets/generated/

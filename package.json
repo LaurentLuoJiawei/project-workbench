@@ -1,0 +1,19 @@
+{
+  "name": "project-workbench",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "DSH-first project progress workbench: projects, tasks, pool scheduling, digest, audit, and resource governance.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "validate": "node packages/cli/src/cli.mjs validate",
+    "verify:codex": "bash scripts/verify-codex-models.sh"
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "yaml": "^2.6.1"
+  }
+}
