@@ -4,6 +4,38 @@
 - insert:
     - id: project-workbench
       name: dsh-project-workbench
+    - id: workbench-codex-astra
+      name: '@deepseek-ai/dsh-subagent-codex'
+      config:
+        name: workbench-astra
+        model: gpt-6.2-astra
+        permissionMode: never
+        env:
+          PATH: /Users/luojiawei/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+    - id: workbench-codex-sol
+      name: '@deepseek-ai/dsh-subagent-codex'
+      config:
+        name: workbench-sol
+        model: gpt-6.2-sol
+        permissionMode: never
+        env:
+          PATH: /Users/luojiawei/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+    - id: workbench-codex-luna
+      name: '@deepseek-ai/dsh-subagent-codex'
+      config:
+        name: workbench-luna
+        model: gpt-5.6-luna
+        permissionMode: never
+        env:
+          PATH: /Users/luojiawei/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+    - id: workbench-codex-terra
+      name: '@deepseek-ai/dsh-subagent-codex'
+      config:
+        name: workbench-terra
+        model: gpt-6.1-terra
+        permissionMode: never
+        env:
+          PATH: /Users/luojiawei/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin
     - id: preset-creation-steward
       name: '@deepseek-ai/dsh-agent-preset'
       config:
@@ -72,6 +104,7 @@
                 你的职责：用 workbench_pool 查看本项目待办池，用 workbench_claim 领取卡片，用原生 subagent 把工作派给 worker，完成后用 workbench_report_done 回报证据。
                 你不能接受验收（只有 owner 能验收）。遇到需要用户决策或范围不清的问题，先报告，不要自行扩大范围。
                 同一个项目里优先复用空闲 worker；不要和其他项目共享或互相发消息。
+                外部 Codex 工具是一次性 worker：codex_astra 做方案/拆解，codex_sol 做审查/验收，codex_luna 做明确重复执行，codex_terra 做多模态。它们不能续聊，也不能认领团队任务。
           - id: agent-instructions
             name: '@deepseek-ai/dsh-agent-instructions'
             config:
@@ -113,6 +146,26 @@
               allowedAgentPresets:
                 - creation-worker
               maxDepth: 1
+          - id: tool-subagent-codex-astra
+            name: '@deepseek-ai/dsh-tool-subagent'
+            config:
+              provider: workbench-astra
+              toolName: codex_astra
+          - id: tool-subagent-codex-sol
+            name: '@deepseek-ai/dsh-tool-subagent'
+            config:
+              provider: workbench-sol
+              toolName: codex_sol
+          - id: tool-subagent-codex-luna
+            name: '@deepseek-ai/dsh-tool-subagent'
+            config:
+              provider: workbench-luna
+              toolName: codex_luna
+          - id: tool-subagent-codex-terra
+            name: '@deepseek-ai/dsh-tool-subagent'
+            config:
+              provider: workbench-terra
+              toolName: codex_terra
           - id: tool-web
             name: '@deepseek-ai/dsh-tool-web'
             config:

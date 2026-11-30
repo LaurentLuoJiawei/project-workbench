@@ -16,6 +16,11 @@ DSH adapter for project-workbench.
 - `tools.mjs` — role-gated project-main tools (`workbench_pool`,
   `workbench_claim`, `workbench_report_done`) plus `workbench_ping` and the
   temporary `workbench_dev` live-spike tool.
+- `pool-scheduler.mjs` — deterministic timer that wakes idle project mains for
+  eligible todo cards, with signature/cooldown and a resource guard.
+- `resource-monitor.mjs` — RSS/free-memory/event-loop/agent sampling and
+  core/resource decisions exposed over `resources.get`.
+- RPC `digest.get` uses the deterministic core digest.
 - `tool-helper.mjs` — public ToolDefinition shape without importing DSH
   packages.
 - `cordis.patch.yml` — host row + `creation-steward`, `creation-project-main`,
@@ -29,8 +34,8 @@ agent tools exist.
 
 ## Next
 
-- Role-scoped agent tools and presets (steward / project-main / worker /
-  supervisor).
+- Steward command dock and full role-scoped tools.
+- Supervisor checklist/audit and digest history UI.
 - `ctx.agents.create` + Team enablement before the first prompt.
 - Native `subagent` roster and Codex provider rows.
 - Pool scheduler, resource governor, supervisor, digest.

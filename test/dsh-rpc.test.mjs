@@ -130,6 +130,27 @@ test('maps service errors with details', async t => {
   assert.equal(missing.result.error.details.cardId, 'missing')
 })
 
+test('digest.get and resources.get are exposed over RPC', async t => {
+  const { handler } = await setup(t, {
+    getResources: () => ({ at: NOW, decision: { level: 'ok' }, sample: { rssBytes: 1 } }),
+  })
+  const project = await call(handler, 'project.create', {
+    project: { id: 'p1', name: 'P1', kind: 'agent', adapter: 'dsh', visibility: 'normal', repo: '/tmp/p1' },
+  })
+  assert.equal(project.result.ok, true)
+  await call(handler, 'card.create', {
+    projectId: 'p1', title: 'Card', requirement: 'Do it',
+  })
+  const digest = await call(handler, 'digest.get', { scope: 'project', projectId: 'p1' })
+  assert.equal(digest.result.ok, true)
+  assert.equal(digest.result.value.projectId, 'p1')
+  assert.match(digest.result.value.text, /P1/)
+
+  const resources = await call(handler, 'resources.get')
+  assert.equal(resources.result.ok, true)
+  assert.equal(resources.result.value.decision.level, 'ok')
+})
+
 test('card.dispatch delegates to the orchestrator and reports adapter absence', async t => {
   const calls = []
   const { handler } = await setup(t, {

@@ -5,6 +5,7 @@
  * error mapping can be unit tested with a real WorkbenchService.
  */
 import { WorkbenchError, toFailure } from '../core/errors.mjs'
+import { buildPortfolioDigest, buildProjectDigest } from '../core/digest.mjs'
 
 const OWNER = { role: 'owner', id: 'owner' }
 const SIMULATED_MAIN = { role: 'project-main', id: 'ui-simulated-main' }
@@ -125,6 +126,38 @@ export function createRpcHandler(options) {
             expectedVersion: payload.expectedVersion,
           }),
         }
+      case 'digest.get': {
+        const snapshot = service.snapshot()
+        const now = options.now?.() ?? new Date().toISOString()
+        const since = payload.since ?? null
+        if (payload.scope === 'project') {
+          const project = snapshot.projects.find(item => item.id === payload.projectId)
+          if (!project) throw new WorkbenchError('workbench/project-not-found', `project not found: ${payload.projectId}`, { projectId: payload.projectId })
+          return {
+            ok: true,
+            value: buildProjectDigest({
+              project,
+              cards: snapshot.cards.filter(card => card.projectId === project.id),
+              dispatches: snapshot.dispatches,
+              now,
+              since,
+            }),
+          }
+        }
+        return {
+          ok: true,
+          value: buildPortfolioDigest({
+            projects: snapshot.projects,
+            cards: snapshot.cards,
+            dispatches: snapshot.dispatches,
+            now,
+            since,
+            includeMuted: payload.includeMuted === true,
+          }),
+        }
+      }
+      case 'resources.get':
+        return { ok: true, value: options.getResources?.() ?? { level: 'unknown' } }
       case 'card.dispatch':
         if (typeof options.dispatchCard !== 'function') {
           throw new WorkbenchError('workbench/adapter-unavailable', 'card dispatch is unavailable')

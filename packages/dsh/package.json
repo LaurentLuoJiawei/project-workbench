@@ -16,6 +16,8 @@
     "host-service.mjs",
     "rpc.mjs",
     "orchestration.mjs",
+    "pool-scheduler.mjs",
+    "resource-monitor.mjs",
     "tools.mjs",
     "tool-helper.mjs",
     "cordis.patch.yml",

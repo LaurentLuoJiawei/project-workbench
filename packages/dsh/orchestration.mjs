@@ -255,6 +255,18 @@ export function createOrchestrator(options) {
     })
   }
 
+  function projectMainStatus(project) {
+    const sessionId = project?.mainSessionId
+    if (!sessionId) return { exists: false, live: false, running: false, sessionId: null }
+    const agent = ctx.agents.get(sessionId)
+    return {
+      exists: true,
+      live: Boolean(agent),
+      running: agent?.status === 'running',
+      sessionId,
+    }
+  }
+
   async function projectMainInfo(projectId) {
     const core = await service()
     const project = core.getProject(projectId)
@@ -317,6 +329,7 @@ export function createOrchestrator(options) {
     claimForAgent,
     reportDoneForAgent,
     resetProjectMain,
+    projectMainStatus,
     projectMainInfo,
   }
 }

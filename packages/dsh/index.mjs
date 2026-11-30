@@ -6,10 +6,12 @@
  * - project-main session lifecycle + dispatch
  * - role-scoped workbench tools
  */
-import { createRpcHandler } from './rpc.mjs'
-import { createWorkbenchHost } from './host-service.mjs?workbench=2026-12-01T09'
-import { createOrchestrator } from './orchestration.mjs?workbench=2026-12-01T09'
-import { registerWorkbenchTools } from './tools.mjs?workbench=2026-12-01T09'
+import { createRpcHandler } from './rpc.mjs?workbench=2026-12-01T10'
+import { createWorkbenchHost } from './host-service.mjs?workbench=2026-12-01T10'
+import { createOrchestrator } from './orchestration.mjs?workbench=2026-12-01T10'
+import { registerWorkbenchTools } from './tools.mjs?workbench=2026-12-01T10'
+import { createPoolScheduler } from './pool-scheduler.mjs?workbench=2026-12-01T10'
+import { createResourceMonitor } from './resource-monitor.mjs?workbench=2026-12-01T10'
 
 const RPC_PATH = '/api/project-workbench'
 
@@ -43,7 +45,7 @@ function capabilities(ctx) {
   }
 }
 
-function registerRpc(ctx, host, orchestrator) {
+function registerRpc(ctx, host, orchestrator, extra = {}) {
   const register = ctx?.connection?.fetch?.register
   if (typeof register !== 'function') {
     console.warn('[project-workbench] connection.fetch is unavailable; the panel cannot call the host')
@@ -54,6 +56,8 @@ function registerRpc(ctx, host, orchestrator) {
     getService: () => host.getService(),
     getCapabilities: () => capabilities(ctx),
     dispatchCard: cardId => orchestrator.dispatchCard(cardId),
+    getResources: extra.getResources,
+    now: () => new Date().toISOString(),
   })
 
   ctx.effect(() => {
@@ -65,7 +69,6 @@ function registerRpc(ctx, host, orchestrator) {
     })
     return () => {
       dispose?.()
-      void host.close()
     }
   }, 'project-workbench: rpc route')
 }
@@ -76,9 +79,28 @@ export function apply(ctx) {
     ctx,
     getService: () => host.getService(),
   })
-  registerRpc(ctx, host, orchestrator)
+  const resourceMonitor = createResourceMonitor({
+    ctx,
+    statePath: host.statePath,
+  })
+  resourceMonitor.start()
+  const poolScheduler = createPoolScheduler({
+    getService: () => host.getService(),
+    orchestrator,
+    getResourceDecision: () => resourceMonitor.getLast(),
+    onError: error => console.warn('[project-workbench] pool scheduler:', error?.message ?? error),
+  })
+  poolScheduler.start()
+  registerRpc(ctx, host, orchestrator, {
+    getResources: () => resourceMonitor.getLast(),
+  })
   registerWorkbenchTools(ctx, {
     orchestrator,
     getService: () => host.getService(),
   })
+  ctx.effect(() => () => {
+    poolScheduler.stop()
+    resourceMonitor.stop()
+    void host.close()
+  }, 'project-workbench: lifecycle')
 }

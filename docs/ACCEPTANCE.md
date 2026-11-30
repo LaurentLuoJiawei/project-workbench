@@ -18,7 +18,7 @@ Updated: 2026-12-01 (Phase 0 start)
   (`state.get`, project/card create, claim/report/accept/reject/return/cancel),
   and a minimal board UI (project tabs, four columns, create project/card,
   accept/reject, simulated claim/report, pause/resume). 5 RPC tests added.
-- [x] `npm test`: **49/49 passing** (7 protocol + 33 core + 5 RPC + 3 orchestration + 1 tool helper).
+- [x] `npm test`: **53/53 passing** (7 protocol + 33 core + 6 RPC + 3 orchestration + 1 tool helper + 3 scheduler/monitor = 53).
 - [x] Agent presets registered and active: `preset-creation-steward`,
   `preset-creation-project-main`, `preset-creation-worker`.
 - [x] `workbench_ping` tool registered and called successfully
@@ -26,8 +26,13 @@ Updated: 2026-12-01 (Phase 0 start)
 - [x] Project-main dispatch orchestration: lazy main session, Team enable,
   rename, prompt + flush, pool/claim/report helpers (unit tested with a fake
   DSH context).
-- [x] `workbench_dev` live-spike tool registered for owner/dev seeding and
-  dispatch; remove before production.
+- [x] `workbench_dev` live-spike tool registered for owner/dev seeding,
+  dispatch, reset, and owner accept/reject; remove before production.
+- [x] Host pool scheduler, resource monitor and `digest.get`/`resources.get` RPC
+  added and unit tested.
+- [x] Four Codex provider rows (`workbench-astra/sol/luna/terra`) and corresponding
+  `tool-subagent` tools added to the project-main preset. They are applied on the
+  next bundle reinstall.
 - [x] Live dispatch through a real project-main Session: created, Team on,
   preset mounted, brief prompted, `workbench_pool` + `workbench_claim` called,
   card moved to in_progress with a dispatch and claim. See `docs/LIVE-SPIKE.md`.
