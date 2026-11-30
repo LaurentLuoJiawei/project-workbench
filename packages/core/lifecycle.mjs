@@ -208,6 +208,7 @@ export function acceptCard(card, input) {
   return nextCard(card, {
     status: 'done',
     claim: null,
+    currentDispatchId: null,
     attention: [],
     acceptanceRecord: {
       decision: 'accepted',
@@ -288,7 +289,7 @@ export function cancelCard(card, input) {
   invariant(card.status !== 'done', 'workbench/card-done', 'done cards cannot be cancelled', { cardId: card.id })
   invariant(!card.archivedAt, 'workbench/card-archived', 'archived cards cannot be cancelled', { cardId: card.id })
   const patch = {
-    cancelledAt: card.cancelledAt ?? input.now,
+    cancelledAt: input.mode === 'archive' ? (card.cancelledAt ?? input.now) : null,
     claim: null,
     currentDispatchId: null,
   }
@@ -334,6 +335,8 @@ export function workSummary(cards) {
     stalled: 0,
     paused: 0,
     cancelled: 0,
+    error: 0,
+    planning: 0,
   }
   let attention = null
   let lastActivityAt = null

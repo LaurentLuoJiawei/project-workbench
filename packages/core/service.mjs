@@ -20,7 +20,9 @@ import {
   reportCard,
   returnCard,
   topAttention,
-} from './lifecycle.mjs?workbench=2026-12-01T09'
+  attentionEntry,
+  withAttention,
+} from './lifecycle.mjs'
 import { JsonStore } from './store.mjs'
 
 const DEFAULT_MAX_ACTIVE_RUNS = 4
@@ -256,6 +258,18 @@ export class WorkbenchService {
       const project = requireProject(state, projectId)
       requireVersion(project, options.expectedVersion, 'project', projectId)
       invariant(project.state !== 'archived', 'workbench/project-archived', 'archived projects are read-only', { projectId })
+      if (patch.maxActiveRuns !== undefined) {
+        invariant(Number.isSafeInteger(patch.maxActiveRuns) && patch.maxActiveRuns > 0, 'workbench/invalid-input',
+          'maxActiveRuns must be a positive integer', { maxActiveRuns: patch.maxActiveRuns })
+      }
+      if (patch.kind !== undefined) invariant(['agent', 'manual', 'hybrid'].includes(patch.kind), 'workbench/invalid-input',
+        'kind must be agent/manual/hybrid', { kind: patch.kind })
+      if (patch.adapter !== undefined) invariant(['dsh', 'manual'].includes(patch.adapter), 'workbench/invalid-input',
+        'adapter must be dsh/manual', { adapter: patch.adapter })
+      if (patch.visibility !== undefined) invariant(['normal', 'masked', 'muted'].includes(patch.visibility), 'workbench/invalid-input',
+        'visibility must be normal/masked/muted', { visibility: patch.visibility })
+      if (patch.priority !== undefined) invariant(['urgent', 'high', 'medium', 'low'].includes(patch.priority), 'workbench/invalid-input',
+        'priority must be urgent/high/medium/low', { priority: patch.priority })
       for (const key of ['name', 'description', 'repo', 'cwd', 'priority', 'visibility', 'kind', 'adapter', 'tags', 'models', 'acceptance', 'maxActiveRuns', 'mainSessionId']) {
         if (patch[key] === undefined) continue
         if (key === 'models') project.models = normalizeModels(patch.models)
@@ -397,13 +411,21 @@ export class WorkbenchService {
       requireActiveProject(project)
       if (card.claim && Date.parse(card.claim.expiresAt) <= Date.parse(now) && card.currentDispatchId) {
         updateDispatch(state, card.currentDispatchId, { status: 'expired', endedAt: now }, now)
+        // Reclaim the orphaned card so an expired claim cannot deadlock the pool.
+        card.status = 'todo'
+        card.claim = null
+        card.currentDispatchId = null
+        card.attention = withAttention(card.attention, attentionEntry('stalled', 'claim expired', now, 'host'))
       }
+      const maxRuns = Number.isSafeInteger(project.maxActiveRuns) && project.maxActiveRuns > 0
+        ? project.maxActiveRuns
+        : DEFAULT_MAX_ACTIVE_RUNS
       const active = activeDispatches(state, project.id)
-      invariant(active.length < (project.maxActiveRuns ?? DEFAULT_MAX_ACTIVE_RUNS), 'workbench/project-at-capacity',
+      invariant(active.length < maxRuns, 'workbench/project-at-capacity',
         'project active run limit reached', {
           projectId: project.id,
           active: active.length,
-          maxActiveRuns: project.maxActiveRuns ?? DEFAULT_MAX_ACTIVE_RUNS,
+          maxActiveRuns: maxRuns,
         })
       const updated = claimCard(card, {
         owner: actorId(input.actor),
@@ -451,6 +473,10 @@ export class WorkbenchService {
       })
       invariant(dispatch.status === 'claimed' || dispatch.status === 'running', 'workbench/dispatch-closed',
         'dispatch is not active', { dispatchId, status: dispatch.status })
+      if (dispatch.owner) {
+        invariant(dispatch.owner === actorId(input.actor), 'workbench/forbidden',
+          'dispatch belongs to another actor', { dispatchId, owner: dispatch.owner, actor: actorId(input.actor) })
+      }
       requireVersion(card, input.expectedVersion, 'card', cardId)
       const updated = reportCard(card, {
         dispatchId,

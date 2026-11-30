@@ -95,6 +95,7 @@ test('report clears stale return attention; accept clears all attention', () => 
   assert.deepEqual(reported.attention.map(item => item.kind), ['review'])
   const accepted = acceptCard(reported, { actor: 'owner', note: 'ok', now: NOW })
   assert.deepEqual(accepted.attention, [])
+  assert.equal(accepted.currentDispatchId, null)
 })
 
 test('reject requires a note and returns to todo', () => {
@@ -127,8 +128,11 @@ test('cancel can archive or return to todo', () => {
 
   const returned = cancelCard(active, { mode: 'return', note: 'keep', now: NOW })
   assert.equal(returned.status, 'todo')
-  assert.equal(returned.cancelledAt, NOW)
+  assert.equal(returned.cancelledAt, null)
   assert.ok(returned.overlays.includes('cancelled'))
+  const reclaimed = claimCard(returned, { owner: 'o', dispatchId: 'd2', now: NOW, ttlMs: 60_000 })
+  assert.equal(reclaimed.status, 'in_progress')
+  assert.equal(reclaimed.currentDispatchId, 'd2')
 })
 
 test('work summary counts active cards and surfaces the highest attention', () => {
@@ -146,4 +150,13 @@ test('work summary counts active cards and surfaces the highest attention', () =
   assert.equal(summary.counts.review, 1)
   assert.equal(summary.counts.done, 1)
   assert.equal(summary.attention.kind, 'blocked')
+})
+
+
+test('work summary counts error and planning overlays', () => {
+  const errorCard = makeCard({ id: 'c1', status: 'todo', overlays: ['error'] })
+  const planningCard = makeCard({ id: 'c2', status: 'in_progress', overlays: ['planning'] })
+  const summary = workSummary([errorCard, planningCard])
+  assert.equal(summary.counts.error, 1)
+  assert.equal(summary.counts.planning, 1)
 })

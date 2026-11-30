@@ -5,7 +5,7 @@
  * rename, and keep a bounded backup history. A PID lock prevents a second
  * workbench process from writing the same file.
  */
-import { copyFile, mkdir, open as openFile, readFile, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, open as openFile, readFile, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { WorkbenchError, invariant } from './errors.mjs'
 
@@ -213,14 +213,10 @@ export class JsonStore {
 
   async #backup(previous) {
     if (!previous || previous.revision === 0) return
-    try {
-      const info = await stat(this.#filePath)
-      if (!info.isFile()) return
-    } catch {
-      return
-    }
+    // Serialize the in-memory previous revision instead of copying the on-disk
+    // file: after a corruption recovery the disk still holds the corrupt bytes.
     const name = `state-${String(previous.revision).padStart(6, '0')}.json`
-    await copyFile(this.#filePath, join(this.#backupDir, name)).catch(() => {})
+    await writeFile(join(this.#backupDir, name), `${JSON.stringify(previous, null, 2)}\n`).catch(() => {})
     await this.#pruneBackups()
   }
 

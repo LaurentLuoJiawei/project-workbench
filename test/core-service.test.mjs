@@ -115,8 +115,11 @@ test('cancel can archive or return a card', async t => {
   await service.claimCard('c1', { actor: MAIN, dispatchId: 'd1' })
   const returned = await service.cancelCard('c1', { actor: OWNER, mode: 'return', note: 'later' })
   assert.equal(returned.status, 'todo')
-  assert.equal(returned.cancelledAt, NOW)
+  assert.equal(returned.cancelledAt, null)
   assert.ok(returned.overlays.includes('cancelled'))
+  const reclaimed = await service.claimCard('c1', { actor: MAIN, dispatchId: 'd2' })
+  assert.equal(reclaimed.card.status, 'in_progress')
+  assert.equal(reclaimed.card.currentDispatchId, 'd2')
 
   await makeCard(service, 'c2')
   const archived = await service.cancelCard('c2', { actor: OWNER, mode: 'archive', note: 'drop' })
@@ -161,4 +164,58 @@ test('settings merge into durable state and survive a restart', async t => {
     await rm(dir, { recursive: true, force: true })
   })
   assert.deepEqual(reopened.getSettings(), { stewardSessionId: 'steward-1', supervisorSessionId: 'supervisor-1' })
+})
+
+
+test('updateProject rejects invalid maxActiveRuns and enums', async t => {
+  const { service } = await withService(t)
+  await makeProject(service)
+  await assert.rejects(service.updateProject('p1', { maxActiveRuns: 0 }, { actor: OWNER }), error => {
+    assert.equal(error.code, 'workbench/invalid-input')
+    return true
+  })
+  await assert.rejects(service.updateProject('p1', { kind: 'bogus' }, { actor: OWNER }), error => {
+    assert.equal(error.code, 'workbench/invalid-input')
+    return true
+  })
+  await assert.rejects(service.updateProject('p1', { visibility: 'bogus' }, { actor: OWNER }), error => {
+    assert.equal(error.code, 'workbench/invalid-input')
+    return true
+  })
+})
+
+test('an expired claim reclaims the card and allows a new claim', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'workbench-ttl-'))
+  const filePath = join(dir, 'state.json')
+  let now = NOW
+  const service = await WorkbenchService.open({ filePath, clock: () => now })
+  t.after(async () => {
+    await service.close().catch(() => {})
+    await rm(dir, { recursive: true, force: true })
+  })
+  await makeProject(service)
+  await makeCard(service, 'c1')
+  const first = await service.claimCard('c1', { actor: MAIN, dispatchId: 'd1', ttlMs: 1000 })
+  assert.equal(first.card.status, 'in_progress')
+  now = new Date(Date.parse(NOW) + 60_000).toISOString()
+  const second = await service.claimCard('c1', { actor: MAIN, dispatchId: 'd2' })
+  assert.equal(second.card.status, 'in_progress')
+  assert.equal(second.card.currentDispatchId, 'd2')
+  assert.equal(service.snapshot().dispatches.find(dispatch => dispatch.id === 'd1').status, 'expired')
+})
+
+test('reportCard rejects a dispatch owned by another actor', async t => {
+  const { service } = await withService(t)
+  await makeProject(service)
+  await makeCard(service, 'c1')
+  await service.claimCard('c1', { actor: MAIN, dispatchId: 'd1' })
+  await assert.rejects(service.reportCard('c1', {
+    actor: { role: 'project-main', id: 'other-main' },
+    dispatchId: 'd1',
+    evidence: [],
+    note: 'done',
+  }), error => {
+    assert.equal(error.code, 'workbench/forbidden')
+    return true
+  })
 })
