@@ -7,7 +7,12 @@
  */
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { WorkbenchService } from '../core/service.mjs'
+
+// Cache-busted dynamic import: during local plugin development a DSH Host
+// restart is normally required for a fresh ESM generation. The query lets a
+// plugin reload pick up the current core implementation without restarting the
+// whole app. Bump this string when core/service.mjs changes.
+const CORE_MODULE_URL = new URL('../core/service.mjs?workbench=2026-12-01T08', import.meta.url).href
 
 /**
  * Default state path.
@@ -38,6 +43,7 @@ export function createWorkbenchHost(options = {}) {
         idFactory: options.idFactory,
       })
     }
+    const { WorkbenchService } = await import(CORE_MODULE_URL)
     return WorkbenchService.open({
       filePath: statePath,
       clock: options.clock,

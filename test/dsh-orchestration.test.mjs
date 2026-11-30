@@ -17,6 +17,7 @@ async function setup(t) {
   const dir = await mkdtemp(join(tmpdir(), 'workbench-orch-'))
   const service = await WorkbenchService.open({ filePath: join(dir, 'state.json'), clock: () => NOW })
   const created = []
+  const mounted = []
   const prompts = []
   const team = []
   const renames = []
@@ -26,13 +27,21 @@ async function setup(t) {
     agents: {
       async create(options) {
         created.push(options)
-        return { agent: fakeAgent(options.sessionId) }
+        const agent = fakeAgent(options.sessionId)
+        await options.setup?.({}, agent)
+        return { agent }
       },
       get() {
         return undefined
       },
       async resume() {
         throw new Error('no cold session in test')
+      },
+    },
+    agentPresets: {
+      async mount(_ctx, id) {
+        mounted.push(id)
+        return { id }
       },
     },
     agentTeams: {
@@ -67,7 +76,7 @@ async function setup(t) {
     await service.close().catch(() => {})
     await rm(dir, { recursive: true, force: true })
   })
-  return { service, orchestrator, ctx, created, prompts, team, renames, flushed }
+  return { service, orchestrator, ctx, created, mounted, prompts, team, renames, flushed }
 }
 
 test('roleOf recognizes the three preset roles', async t => {
@@ -79,7 +88,7 @@ test('roleOf recognizes the three preset roles', async t => {
 })
 
 test('dispatch creates a project main, enables Team, prompts and flushes', async t => {
-  const { service, orchestrator, created, prompts, team, renames, flushed } = await setup(t)
+  const { service, orchestrator, created, mounted, prompts, team, renames, flushed } = await setup(t)
   await service.createProject({
     id: 'tech-radar',
     name: 'Tech Radar',
@@ -101,6 +110,7 @@ test('dispatch creates a project main, enables Team, prompts and flushes', async
   const result = await orchestrator.dispatchCard('c1')
   assert.equal(created.length, 1)
   assert.equal(created[0].meta.agentPreset, 'creation-project-main')
+  assert.deepEqual(mounted, ['creation-project-main'])
   assert.equal(created[0].meta.cwd, '/tmp/tech-radar')
   assert.deepEqual(created[0].agentOptions, {
     provider: 'deepseek-account',

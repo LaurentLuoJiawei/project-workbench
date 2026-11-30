@@ -15,6 +15,7 @@ export const PRESET = {
 }
 
 const DEFAULT_TIME_ZONE = 'Asia/Shanghai'
+const DEFAULT_PROJECT_MAIN_PRESET = PRESET.projectMain
 
 function routeFrom(value) {
   if (typeof value !== 'string') return undefined
@@ -29,6 +30,11 @@ function presetOf(agent) {
 
 function briefFor({ project, card }) {
   const acceptance = (card.acceptance ?? []).map(item => `- ${item.criteria}`).join('\n') || '- （项目未填写验收标准）'
+  const status = card.status === 'in_progress'
+    ? `当前状态：你已领取这张卡（dispatchId ${card.currentDispatchId ?? '未知'}）。请继续执行，不要重复 claim。`
+    : card.status === 'review'
+      ? '当前状态：这张卡已在待验收，不要重复执行。'
+      : '当前状态：待办。'
   return [
     '[项目工作台派单]',
     `项目：${project.name}（${project.id}）`,
@@ -37,10 +43,11 @@ function briefFor({ project, card }) {
     `需求：${card.requirement || '（无额外说明）'}`,
     '验收标准：',
     acceptance,
+    status,
     '',
     '请按以下顺序工作：',
-    '1. 调用 workbench_pool 查看本项目待办池。',
-    '2. 调用 workbench_claim 领取本卡（或池中更优先的卡），拿到 dispatchId。',
+    '1. 调用 workbench_pool 查看本项目待办池和已有 run。',
+    '2. 如果卡片还在待办，调用 workbench_claim 领取；如果已经由你领取，直接继续，不要重复 claim。',
     '3. 用原生 subagent 把工作派给 worker（或复用本项目的空闲 worker）。',
     '4. 完成后调用 workbench_report_done，带上 dispatchId、证据和简短说明。',
     '5. 不要接受验收；只有 owner 能验收。遇到需要用户决策的问题，先报告，不要自行扩大范围。',
@@ -65,6 +72,8 @@ export function createOrchestrator(options) {
       'workbench/adapter-unavailable', 'DSH session controller is unavailable')
     invariant(ctx?.agentTeams && typeof ctx.agentTeams.setEnabled === 'function',
       'workbench/team-unavailable', 'DSH Agent Teams service is unavailable')
+    invariant(ctx?.agentPresets && typeof ctx.agentPresets.mount === 'function',
+      'workbench/preset-unavailable', 'DSH agent preset registry is unavailable')
   }
 
   async function service() {
@@ -97,16 +106,24 @@ export function createOrchestrator(options) {
 
   async function ensureProjectMain(project) {
     requireCtx()
+    const projectMainPreset = options.projectMainPreset ?? DEFAULT_PROJECT_MAIN_PRESET
+    const setup = async agentCtx => {
+      await ctx.agentPresets.mount(agentCtx, projectMainPreset)
+    }
     const existing = project.mainSessionId
     if (existing) {
       const live = ctx.agents.get(existing)
       if (live) {
-        await ctx.agentTeams.setEnabled(live, true)
+        await ctx.agentTeams.setEnabled(live, true, AbortSignal.timeout(30_000))
         return { sessionId: existing, created: false }
       }
       try {
-        const handle = await ctx.agents.resume({ resumeSessionId: existing })
-        await ctx.agentTeams.setEnabled(handle.agent, true)
+        const handle = await ctx.agents.resume({
+          resumeSessionId: existing,
+          signal: AbortSignal.timeout(60_000),
+          setup,
+        })
+        await ctx.agentTeams.setEnabled(handle.agent, true, AbortSignal.timeout(30_000))
         return { sessionId: existing, created: false }
       } catch (error) {
         throw new WorkbenchError('workbench/main-session-missing',
@@ -119,16 +136,19 @@ export function createOrchestrator(options) {
     }
 
     const sessionId = idFactory()
-    const meta = { agentPreset: PRESET.projectMain }
+    const meta = { agentPreset: projectMainPreset }
     const cwd = project.cwd ?? project.repo
     if (typeof cwd === 'string' && cwd.length > 0) meta.cwd = cwd
     const agentOptions = routeFrom(project.models?.planner)
+    const signal = AbortSignal.timeout(120_000)
     const handle = await ctx.agents.create({
       sessionId,
       meta,
+      signal,
+      setup,
       ...(agentOptions === undefined ? {} : { agentOptions }),
     })
-    await ctx.agentTeams.setEnabled(handle.agent, true)
+    await ctx.agentTeams.setEnabled(handle.agent, true, AbortSignal.timeout(30_000))
     await (await service()).updateProject(project.id, { mainSessionId: sessionId }, {
       actor: { role: 'owner', id: 'host' },
     })
@@ -154,7 +174,7 @@ export function createOrchestrator(options) {
       mode: 'queue',
       content: [{ type: 'text', text: brief }],
       clientTimeZone: DEFAULT_TIME_ZONE,
-    })
+    }, AbortSignal.timeout(60_000))
     const session = ctx.sessions?.get?.(sessionId)
     if (session && typeof ctx.sessions.flush === 'function') await ctx.sessions.flush(session)
     return { sessionId, requestId, created, brief, at: clock() }
@@ -218,6 +238,75 @@ export function createOrchestrator(options) {
     })
   }
 
+  async function resetProjectMain(projectId) {
+    const core = await service()
+    const project = core.getProject(projectId)
+    const cards = core.snapshot().cards.filter(card =>
+      card.projectId === projectId && (card.status === 'in_progress' || card.status === 'review'))
+    for (const card of cards) {
+      await core.returnCard(card.id, {
+        actor: { role: 'owner', id: 'dev' },
+        kind: 'blocked',
+        reason: 'reset for live spike',
+      })
+    }
+    return core.updateProject(projectId, { mainSessionId: null }, {
+      actor: { role: 'owner', id: 'host' },
+    })
+  }
+
+  async function projectMainInfo(projectId) {
+    const core = await service()
+    const project = core.getProject(projectId)
+    const sessionId = project.mainSessionId
+    const agent = sessionId ? ctx.agents.get(sessionId) : undefined
+    const session = sessionId ? ctx.sessions?.get?.(sessionId) : undefined
+    let events = []
+    let tools = []
+    let preset = session?.header?.agentPreset ?? null
+    try {
+      const all = session?.snapshotEvents ? session.snapshotEvents(0) : []
+      for (let index = all.length - 1; index >= 0; index -= 1) {
+        if (all[index].type !== 'request/header') continue
+        let data = all[index].data
+        if (typeof data === 'string') {
+          try { data = JSON.parse(data) } catch { data = null }
+        }
+        tools = (data?.header?.tools ?? []).map(tool => tool.name).filter(Boolean)
+        break
+      }
+      events = all.slice(-12).map(event => ({
+        seq: event.seq,
+        type: event.type,
+        data: summarizeEvent(event.data),
+      }))
+    } catch {
+      events = []
+    }
+    return {
+      projectId,
+      mainSessionId: sessionId ?? null,
+      live: Boolean(agent),
+      agentId: agent?.id ?? null,
+      agentStatus: agent?.status ?? null,
+      preset,
+      tools,
+      sessionSeq: session?.seq ?? null,
+      events,
+    }
+  }
+
+  function summarizeEvent(value) {
+    if (value === null || value === undefined) return value
+    if (typeof value === 'string') return value.slice(0, 700)
+    try {
+      const text = JSON.stringify(value)
+      return text.length > 700 ? `${text.slice(0, 700)}…` : JSON.parse(text)
+    } catch {
+      return String(value)
+    }
+  }
+
   return {
     roleOf,
     projectForSession,
@@ -227,5 +316,7 @@ export function createOrchestrator(options) {
     poolForAgent,
     claimForAgent,
     reportDoneForAgent,
+    resetProjectMain,
+    projectMainInfo,
   }
 }

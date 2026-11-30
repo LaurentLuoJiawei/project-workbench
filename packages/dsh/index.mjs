@@ -7,14 +7,14 @@
  * - role-scoped workbench tools
  */
 import { createRpcHandler } from './rpc.mjs'
-import { createWorkbenchHost } from './host-service.mjs'
-import { createOrchestrator } from './orchestration.mjs'
-import { registerWorkbenchTools } from './tools.mjs'
+import { createWorkbenchHost } from './host-service.mjs?workbench=2026-12-01T08'
+import { createOrchestrator } from './orchestration.mjs?workbench=2026-12-01T08'
+import { registerWorkbenchTools } from './tools.mjs?workbench=2026-12-01T08'
 
 const RPC_PATH = '/api/project-workbench'
 
 export const name = 'project-workbench'
-export const inject = ['connection']
+export const inject = ['connection', 'agents', 'sessions', 'sessionController', 'agentTeams', 'agentPresets']
 
 function hasMethod(value, name) {
   return typeof value?.[name] === 'function'

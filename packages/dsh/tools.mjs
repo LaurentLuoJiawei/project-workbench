@@ -25,7 +25,10 @@ export function registerWorkbenchTools(ctx, { orchestrator, getService }) {
     const register = (definition, options = {}) => {
       disposers.push(toolCtx.tools.register(definition, options))
     }
-    const projectMainOnly = ({ agent }) => orchestrator.roleOf(agent) === 'project-main'
+    const projectMainOnly = async ({ agent }) => {
+      const project = await orchestrator.projectForSession(agent?.session?.id)
+      return project !== null
+    }
 
     register(defineWorkbenchTool({
       name: 'workbench_ping',
@@ -97,8 +100,9 @@ export function registerWorkbenchTools(ctx, { orchestrator, getService }) {
         type: 'object',
         additionalProperties: false,
         properties: {
-          action: { type: 'string', enum: ['seed', 'dispatch', 'snapshot'] },
+          action: { type: 'string', enum: ['seed', 'dispatch', 'snapshot', 'main', 'reset'] },
           cardId: { type: 'string' },
+          projectId: { type: 'string' },
         },
         required: ['action'],
       },
@@ -140,7 +144,17 @@ export function registerWorkbenchTools(ctx, { orchestrator, getService }) {
         }
         if (args.action === 'dispatch') {
           if (!args.cardId) throw new WorkbenchError('workbench/invalid-input', 'cardId is required')
-          return orchestrator.dispatchCard(args.cardId)
+          try {
+            return await orchestrator.dispatchCard(args.cardId)
+          } catch (error) {
+            return {
+              ok: false,
+              code: error?.code ?? 'workbench/internal',
+              message: error?.message ?? String(error),
+              details: error?.details ?? {},
+              stack: error?.stack ?? null,
+            }
+          }
         }
         if (args.action === 'snapshot') {
           const snapshot = core.snapshot()
@@ -171,9 +185,18 @@ export function registerWorkbenchTools(ctx, { orchestrator, getService }) {
             })),
           }
         }
+        if (args.action === 'main') {
+          return orchestrator.projectMainInfo(args.projectId ?? 'tech-radar')
+        }
+        if (args.action === 'reset') {
+          return orchestrator.resetProjectMain(args.projectId ?? 'tech-radar')
+        }
         throw new WorkbenchError('workbench/invalid-input', `unknown dev action: ${args.action}`)
       },
-    }))
+    }), { when: async ({ agent }) => {
+      if (agent?.session?.header?.origin === 'subagent') return false
+      return (await orchestrator.projectForSession(agent?.session?.id)) === null
+    } })
 
     return () => {
       for (const dispose of disposers) dispose()

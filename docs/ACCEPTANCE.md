@@ -18,7 +18,7 @@ Updated: 2026-12-01 (Phase 0 start)
   (`state.get`, project/card create, claim/report/accept/reject/return/cancel),
   and a minimal board UI (project tabs, four columns, create project/card,
   accept/reject, simulated claim/report, pause/resume). 5 RPC tests added.
-- [x] `npm test`: **34/34 passing** (7 protocol + 18 core + 5 RPC + 3 orchestration + 1 tool helper).
+- [x] `npm test`: **35/35 passing** (7 protocol + 19 core + 5 RPC + 3 orchestration + 1 tool helper).
 - [x] Agent presets registered and active: `preset-creation-steward`,
   `preset-creation-project-main`, `preset-creation-worker`.
 - [x] `workbench_ping` tool registered and called successfully
@@ -28,8 +28,13 @@ Updated: 2026-12-01 (Phase 0 start)
   DSH context).
 - [x] `workbench_dev` live-spike tool registered for owner/dev seeding and
   dispatch; remove before production.
-- [ ] Live dispatch through a real project-main Session and worker
-  (requires browser panel click-through or the `workbench_dev` tool call).
+- [x] Live dispatch through a real project-main Session: created, Team on,
+  preset mounted, brief prompted, `workbench_pool` + `workbench_claim` called,
+  card moved to in_progress with a dispatch and claim. See `docs/LIVE-SPIKE.md`.
+- [ ] Live completion: project main calls `workbench_report_done` (or delegates
+  to a worker) and the card reaches review; owner acceptance.
+- [ ] Replace the temporary global `workbench_dev` tool with the owner/steward
+  path before production.
 - [x] Codex model verification script run and result recorded.
   - `2026-12-01T02:01:21+08:00`, Codex CLI 0.172.0, all five models passed:
     `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-sol`, `gpt-5.6-luna`, `gpt-6.1-terra`.

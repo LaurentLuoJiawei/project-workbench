@@ -49,6 +49,18 @@ test('claim moves a todo card to in_progress and records a lease', () => {
   assert.equal(card.version, 2)
 })
 
+test('claim clears stale return attention and overlays', () => {
+  const returned = makeCard({
+    status: 'todo',
+    overlays: ['blocked'],
+    attention: [{ kind: 'blocked', reason: 'reset', since: NOW, source: 'host' }],
+  })
+  const claimed = claimCard(returned, { owner: 'main-1', dispatchId: 'd1', now: NOW, ttlMs: 60_000 })
+  assert.equal(claimed.status, 'in_progress')
+  assert.deepEqual(claimed.overlays, [])
+  assert.deepEqual(claimed.attention, [])
+})
+
 test('report moves an in-progress card to review with attention', () => {
   const claimed = claimCard(makeCard(), { owner: 'main-1', dispatchId: 'd1', now: NOW, ttlMs: 60_000 })
   const reported = reportCard(claimed, {

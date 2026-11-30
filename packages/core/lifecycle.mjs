@@ -26,6 +26,7 @@ export const ATTENTION_PRIORITY = {
   budget: 30,
   stalled: 20,
   review: 10,
+  paused: 5,
 }
 
 export const RETURN_KINDS = ['blocked', 'stalled', 'paused', 'needs_human', 'error']
@@ -160,6 +161,8 @@ export function claimCard(card, input) {
     currentDispatchId: input.dispatchId,
     attempt: card.attempt + 1,
     overlays: [],
+    attention: (card.attention ?? []).filter(item =>
+      item.kind !== 'blocked' && item.kind !== 'stalled' && item.kind !== 'paused'),
   }, input.now)
 }
 
