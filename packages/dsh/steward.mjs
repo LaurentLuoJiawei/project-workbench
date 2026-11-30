@@ -96,9 +96,19 @@ export function createStewardCommands({ getService, orchestrator }) {
     switch (parsed.command) {
       case 'status': {
         const projects = snapshot.projects.filter(item => item.state !== 'archived')
-        const lines = projects.length
-          ? projects.map(formatProjectLine)
-          : ['还没有项目。']
+        const lines = []
+        for (const project of projects) {
+          lines.push(formatProjectLine(project))
+          const running = snapshot.cards.filter(card =>
+            card.projectId === project.id && card.status === 'in_progress')
+          for (const card of running) {
+            const expires = card.claim?.expiresAt
+              ? new Date(card.claim.expiresAt).toISOString().slice(11, 16)
+              : '?'
+            lines.push(`  · 进行中：${card.title}（${card.id.slice(0, 8)}，claim 至 ${expires}Z）`)
+          }
+        }
+        if (lines.length === 0) lines.push('还没有项目。')
         const attention = projects.filter(item => item.attention)
         return {
           ...base,

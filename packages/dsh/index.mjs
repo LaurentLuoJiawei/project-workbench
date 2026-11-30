@@ -6,19 +6,19 @@
  * - project-main session lifecycle + dispatch
  * - role-scoped workbench tools
  */
-import { createRpcHandler } from './rpc.mjs?workbench=2026-12-01T28'
-import { createWorkbenchHost } from './host-service.mjs?workbench=2026-12-01T28'
-import { createOrchestrator } from './orchestration.mjs?workbench=2026-12-01T28'
-import { registerWorkbenchTools } from './tools.mjs?workbench=2026-12-01T28'
-import { createPoolScheduler } from './pool-scheduler.mjs?workbench=2026-12-01T28'
-import { createResourceMonitor } from './resource-monitor.mjs?workbench=2026-12-01T28'
-import { createStewardCommands } from './steward.mjs?workbench=2026-12-01T28'
-import { createDigestScheduler } from './digest-scheduler.mjs?workbench=2026-12-01T28'
+import { createRpcHandler } from './rpc.mjs?workbench=2026-12-01T29'
+import { createWorkbenchHost } from './host-service.mjs?workbench=2026-12-01T29'
+import { createOrchestrator } from './orchestration.mjs?workbench=2026-12-01T29'
+import { registerWorkbenchTools } from './tools.mjs?workbench=2026-12-01T29'
+import { createPoolScheduler } from './pool-scheduler.mjs?workbench=2026-12-01T29'
+import { createResourceMonitor } from './resource-monitor.mjs?workbench=2026-12-01T29'
+import { createStewardCommands } from './steward.mjs?workbench=2026-12-01T29'
+import { createDigestScheduler } from './digest-scheduler.mjs?workbench=2026-12-01T29'
 
 const RPC_PATH = '/api/project-workbench'
 
 export const name = 'project-workbench'
-export const inject = ['connection', 'agents', 'sessions', 'sessionController', 'agentTeams', 'agentPresets']
+export const inject = ['connection', 'agents', 'sessions', 'sessionController', 'agentTeams', 'agentPresets', 'workspaceRegistry']
 
 function hasMethod(value, name) {
   return typeof value?.[name] === 'function'

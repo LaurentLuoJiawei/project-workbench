@@ -127,6 +127,7 @@ export function createOrchestrator(options) {
           ...(resumeOptions === undefined ? {} : { agentOptions: resumeOptions }),
         })
         await ctx.agentTeams.setEnabled(handle.agent, true, AbortSignal.timeout(30_000))
+        await attachToWorkspace(existing, project.cwd ?? project.repo)
         return { sessionId: existing, created: false }
       } catch (error) {
         throw new WorkbenchError('workbench/main-session-missing',
@@ -155,6 +156,7 @@ export function createOrchestrator(options) {
     await (await service()).updateProject(project.id, { mainSessionId: sessionId }, {
       actor: { role: 'owner', id: 'host' },
     })
+    await attachToWorkspace(sessionId, cwd)
     if (typeof ctx.sessionController.rename === 'function') {
       await ctx.sessionController.rename({
         sessionId,
@@ -195,6 +197,8 @@ export function createOrchestrator(options) {
       priority: card.priority,
       attempt: card.attempt,
       returnCount: card.returnCount,
+      currentDispatchId: card.currentDispatchId,
+      claim: card.claim,
       attention: card.attention,
       requirement: card.requirement,
       acceptance: card.acceptance,
@@ -269,6 +273,21 @@ export function createOrchestrator(options) {
   const STEWARD_DENY = [...ROLE_BASE_DENY, 'workbench_supervisor']
   const SUPERVISOR_DENY = [...ROLE_BASE_DENY, 'workbench_steward']
 
+  async function attachToWorkspace(sessionId, cwd) {
+    const registry = ctx.workspaceRegistry
+    if (!registry || typeof cwd !== 'string' || cwd.length === 0) return false
+    try {
+      const workspace = typeof registry.resolveByPath === 'function'
+        ? await registry.resolveByPath(cwd)
+        : registry.list().find(item => item.path === cwd)
+      if (workspace) {
+        await workspace.attachSession(sessionId)
+        return true
+      }
+    } catch {}
+    return false
+  }
+
   async function ensureRoleSession({ settingsKey, preset, title, deny }) {
     requireCtx()
     const setup = async agentCtx => {
@@ -281,6 +300,7 @@ export function createOrchestrator(options) {
       const live = ctx.agents.get(persisted)
       if (live) {
         await ctx.agentTeams.setEnabled(live, false, AbortSignal.timeout(30_000))
+        await attachToWorkspace(persisted, live.session?.header?.cwd)
         return { sessionId: persisted, created: false }
       }
       try {
@@ -290,6 +310,7 @@ export function createOrchestrator(options) {
           setup,
         })
         await ctx.agentTeams.setEnabled(handle.agent, false, AbortSignal.timeout(30_000))
+        await attachToWorkspace(persisted, handle.agent.session?.header?.cwd)
         return { sessionId: persisted, created: false }
       } catch {
         // The persisted session no longer exists; create a fresh one below.

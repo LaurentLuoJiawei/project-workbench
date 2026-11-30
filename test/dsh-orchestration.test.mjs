@@ -9,8 +9,8 @@ import { createOrchestrator } from '../packages/dsh/orchestration.mjs'
 const NOW = '2026-12-01T00:00:00.000Z'
 const OWNER = { role: 'owner', id: 'owner' }
 
-function fakeAgent(sessionId, preset = 'creation-project-main') {
-  return { session: { id: sessionId, header: { agentPreset: preset } } }
+function fakeAgent(sessionId, preset = 'creation-project-main', cwd = '/tmp/role-cwd') {
+  return { session: { id: sessionId, header: { agentPreset: preset, cwd } } }
 }
 
 async function setup(t) {
@@ -19,6 +19,7 @@ async function setup(t) {
   const created = []
   const resumed = []
   const mounted = []
+  const attached = []
   const restrictions = []
   const prompts = []
   const team = []
@@ -55,6 +56,12 @@ async function setup(t) {
         team.push({ sessionId: agent.session.id, enabled })
       },
     },
+    workspaceRegistry: {
+      list: () => [],
+      async resolveByPath(cwd) {
+        return { path: cwd, async attachSession(sessionId) { attached.push({ cwd, sessionId }) } }
+      },
+    },
     sessionController: {
       async rename(input) {
         renames.push(input)
@@ -82,7 +89,7 @@ async function setup(t) {
     await service.close().catch(() => {})
     await rm(dir, { recursive: true, force: true })
   })
-  return { service, orchestrator, ctx, created, resumed, mounted, restrictions, prompts, team, renames, flushed }
+  return { service, orchestrator, ctx, created, resumed, mounted, attached, restrictions, prompts, team, renames, flushed }
 }
 
 test('roleOf recognizes the three preset roles', async t => {
@@ -94,7 +101,7 @@ test('roleOf recognizes the three preset roles', async t => {
 })
 
 test('dispatch creates a project main, enables Team, prompts and flushes', async t => {
-  const { service, orchestrator, created, mounted, prompts, team, renames, flushed } = await setup(t)
+  const { service, orchestrator, created, mounted, attached, prompts, team, renames, flushed } = await setup(t)
   await service.createProject({
     id: 'tech-radar',
     name: 'Tech Radar',
@@ -124,6 +131,7 @@ test('dispatch creates a project main, enables Team, prompts and flushes', async
   })
   assert.deepEqual(team, [{ sessionId: result.sessionId, enabled: true }])
   assert.equal(renames[0].title, '[项目] Tech Radar')
+  assert.ok(attached.some(item => item.cwd === '/tmp/tech-radar' && item.sessionId === result.sessionId))
   assert.equal(prompts.length, 1)
   assert.ok(prompts[0].content[0].text.includes(card.title))
   assert.equal(flushed.length, 1)
@@ -145,7 +153,7 @@ test('ensureSupervisor creates a read-only v4-pro audit session', async t => {
 })
 
 test('ensureSteward creates a v4-pro steward with Team off and its preset mounted', async t => {
-  const { service, orchestrator, created, mounted, restrictions, team, renames } = await setup(t)
+  const { service, orchestrator, created, mounted, attached, restrictions, team, renames } = await setup(t)
   const result = await orchestrator.ensureSteward()
   assert.equal(result.created, true)
   assert.equal(created[0].meta.agentPreset, 'creation-steward')
@@ -155,6 +163,7 @@ test('ensureSteward creates a v4-pro steward with Team off and its preset mounte
   assert.equal(renames[0].title, '[管家] 项目工作台')
   assert.ok(restrictions[0].deny.includes('workbench_supervisor'))
   assert.ok(restrictions[0].deny.includes('subagent_codex'))
+  assert.ok(attached.some(item => item.sessionId === result.sessionId))
   assert.equal(service.getSettings().stewardSessionId, result.sessionId)
 })
 
