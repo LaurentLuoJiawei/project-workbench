@@ -127,6 +127,10 @@ export function createRpcHandler(options) {
             expectedVersion: payload.expectedVersion,
           }),
         }
+      case 'steward.session': {
+        if (!orchestrator) throw new WorkbenchError('workbench/unavailable', 'orchestrator is unavailable')
+        return { ok: true, value: await orchestrator.ensureSteward() }
+      }
       case 'steward.command': {
         if (!options.steward) {
           throw new WorkbenchError('workbench/unavailable', 'steward command handler is not configured')

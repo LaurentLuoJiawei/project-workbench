@@ -30,6 +30,35 @@ export function registerWorkbenchTools(ctx, { orchestrator, getService, steward 
       const project = await orchestrator.projectForSession(agent?.session?.id)
       return project !== null
     }
+    const stewardOnly = ({ agent }) => agent?.session?.header?.agentPreset === 'creation-steward'
+
+    function sessionInfo(sessionId) {
+      const agent = ctx.agents.get(sessionId)
+      const session = ctx.sessions?.get?.(sessionId)
+      let tools = []
+      let events = []
+      try {
+        const all = session?.snapshotEvents ? session.snapshotEvents(0) : []
+        for (let index = all.length - 1; index >= 0; index -= 1) {
+          if (all[index].type !== 'request/header') continue
+          let data = all[index].data
+          if (typeof data === 'string') {
+            try { data = JSON.parse(data) } catch { data = null }
+          }
+          tools = (data?.header?.tools ?? []).map(tool => tool.name).filter(Boolean)
+          break
+        }
+        events = all.slice(-8).map(event => ({
+          seq: event.seq,
+          type: event.type,
+          data: typeof event.data === 'string' ? event.data.slice(0, 600) : event.data,
+        }))
+      } catch {
+        tools = []
+        events = []
+      }
+      return { sessionId, live: Boolean(agent), status: agent?.status ?? null, tools, events }
+    }
 
     register(defineWorkbenchTool({
       name: 'workbench_ping',
@@ -110,13 +139,61 @@ export function registerWorkbenchTools(ctx, { orchestrator, getService, steward 
     }), { when: projectMainOnly })
 
     register(defineWorkbenchTool({
+      name: 'workbench_steward',
+      description: 'Steward-only control of the project workbench: status, digest, projects, cards, create, dispatch, accept, reject, return, audit, pause, resume. Every action writes canonical state.',
+      parameters: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          action: {
+            type: 'string',
+            enum: ['status', 'digest', 'projects', 'cards', 'create', 'dispatch', 'accept', 'reject', 'return', 'audit', 'pause', 'resume'],
+          },
+          projectId: { type: 'string', description: 'Target project id; defaults to the first visible project.' },
+          cardId: { type: 'string', description: 'Target card id; omit to use the most actionable card.' },
+          title: { type: 'string', description: 'For create: card title.' },
+          requirement: { type: 'string', description: 'For create: card requirement.' },
+          note: { type: 'string', description: 'For reject/return: reason.' },
+        },
+        required: ['action'],
+      },
+      execute: async (args) => {
+        const projectId = args.projectId
+        let text
+        switch (args.action) {
+          case 'status': text = '/status'; break
+          case 'digest': text = projectId ? `/digest ${projectId}` : '/digest'; break
+          case 'projects': text = '/projects'; break
+          case 'cards': text = '/cards'; break
+          case 'create':
+            if (!args.title) throw new WorkbenchError('workbench/invalid-input', 'title is required for create')
+            text = `/create ${args.title} | ${args.requirement ?? ''}`
+            break
+          case 'dispatch': text = `/dispatch ${args.cardId ?? ''}`; break
+          case 'accept': text = `/accept ${args.cardId ?? ''}`; break
+          case 'reject':
+            if (!args.note) throw new WorkbenchError('workbench/invalid-input', 'note is required for reject')
+            text = `/reject ${args.cardId ?? ''} ${args.note}`
+            break
+          case 'return': text = `/return ${args.cardId ?? ''} ${args.note ?? ''}`; break
+          case 'audit': text = `/audit ${args.cardId ?? ''}`; break
+          case 'pause': text = '/pause'; break
+          case 'resume': text = '/resume'; break
+          default: throw new WorkbenchError('workbench/invalid-input', `unknown steward action: ${args.action}`)
+        }
+        if (!steward) throw new WorkbenchError('workbench/unavailable', 'steward is not configured')
+        return steward.run(text.trim(), { projectId })
+      },
+    }), { when: stewardOnly })
+
+    register(defineWorkbenchTool({
       name: 'workbench_dev',
       description: '[dev] Phase 1 live spike: seed the tech-radar project/card, dispatch a card to its project main, or read a compact snapshot. Owner/dev only; remove before production.',
       parameters: {
         type: 'object',
         additionalProperties: false,
         properties: {
-          action: { type: 'string', enum: ['seed', 'dispatch', 'snapshot', 'main', 'reset', 'accept', 'reject', 'steward'] },
+          action: { type: 'string', enum: ['seed', 'dispatch', 'snapshot', 'main', 'reset', 'accept', 'reject', 'steward', 'stewardSession', 'stewardPrompt', 'stewardInfo'] },
           cardId: { type: 'string' },
           projectId: { type: 'string' },
           text: { type: 'string' },
@@ -212,6 +289,29 @@ export function registerWorkbenchTools(ctx, { orchestrator, getService, steward 
           if (!steward) throw new WorkbenchError('workbench/unavailable', 'steward is not configured')
           return steward.run(args.text ?? '/status', { projectId: args.projectId })
         }
+        if (args.action === 'stewardSession') {
+          const result = await orchestrator.ensureSteward()
+          return { ...result, info: sessionInfo(result.sessionId) }
+        }
+        if (args.action === 'stewardInfo') {
+          const result = await orchestrator.ensureSteward()
+          return sessionInfo(result.sessionId)
+        }
+        if (args.action === 'stewardPrompt') {
+          if (!args.text) throw new WorkbenchError('workbench/invalid-input', 'text is required')
+          const result = await orchestrator.ensureSteward()
+          const requestId = randomUUID()
+          await ctx.sessionController.prompt({
+            requestId,
+            sessionId: result.sessionId,
+            mode: 'queue',
+            content: [{ type: 'text', text: args.text }],
+            clientTimeZone: 'Asia/Shanghai',
+          }, AbortSignal.timeout(60_000))
+          const session = ctx.sessions?.get?.(result.sessionId)
+          if (session && typeof ctx.sessions.flush === 'function') await ctx.sessions.flush(session)
+          return { sessionId: result.sessionId, requestId }
+        }
         if (args.action === 'accept' || args.action === 'reject') {
           if (!args.cardId) throw new WorkbenchError('workbench/invalid-input', 'cardId is required')
           const actor = { role: 'owner', id: 'dev' }
@@ -223,6 +323,7 @@ export function registerWorkbenchTools(ctx, { orchestrator, getService, steward 
       },
     }), { when: async ({ agent }) => {
       if (agent?.session?.header?.origin === 'subagent') return false
+      if (agent?.session?.header?.agentPreset === 'creation-steward') return false
       return (await orchestrator.projectForSession(agent?.session?.id)) === null
     } })
 

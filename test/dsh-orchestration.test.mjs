@@ -18,6 +18,7 @@ async function setup(t) {
   const service = await WorkbenchService.open({ filePath: join(dir, 'state.json'), clock: () => NOW })
   const created = []
   const mounted = []
+  const restrictions = []
   const prompts = []
   const team = []
   const renames = []
@@ -28,7 +29,8 @@ async function setup(t) {
       async create(options) {
         created.push(options)
         const agent = fakeAgent(options.sessionId)
-        await options.setup?.({}, agent)
+        const agentCtx = { tools: { restrict(filter) { restrictions.push(filter) } } }
+        await options.setup?.(agentCtx, agent)
         return { agent }
       },
       get() {
@@ -76,7 +78,7 @@ async function setup(t) {
     await service.close().catch(() => {})
     await rm(dir, { recursive: true, force: true })
   })
-  return { service, orchestrator, ctx, created, mounted, prompts, team, renames, flushed }
+  return { service, orchestrator, ctx, created, mounted, restrictions, prompts, team, renames, flushed }
 }
 
 test('roleOf recognizes the three preset roles', async t => {
@@ -122,6 +124,18 @@ test('dispatch creates a project main, enables Team, prompts and flushes', async
   assert.ok(prompts[0].content[0].text.includes(card.title))
   assert.equal(flushed.length, 1)
   assert.equal(service.getProject('tech-radar').mainSessionId, result.sessionId)
+})
+
+test('ensureSteward creates a v4-pro steward with Team off and its preset mounted', async t => {
+  const { orchestrator, created, mounted, restrictions, team, renames } = await setup(t)
+  const result = await orchestrator.ensureSteward()
+  assert.equal(result.created, true)
+  assert.equal(created[0].meta.agentPreset, 'creation-steward')
+  assert.deepEqual(mounted, ['creation-steward'])
+  assert.deepEqual(created[0].agentOptions, { provider: 'deepseek-account', model: 'deepseek-v4-pro' })
+  assert.deepEqual(team, [{ sessionId: result.sessionId, enabled: false }])
+  assert.equal(renames[0].title, '[管家] 项目工作台')
+  assert.deepEqual(restrictions, [{ allow: ['workbench_steward', 'workbench_ping'] }])
 })
 
 test('a live project main is reused and pool/claim/report work for its session', async t => {

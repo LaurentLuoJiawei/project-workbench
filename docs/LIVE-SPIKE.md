@@ -182,3 +182,26 @@ This verifies:
 
 The panel/steward dock still lacks browser visual verification (bridge
 disconnected), and the GitHub remote is not pushed (no auth).
+
+
+## Sixth live run: LLM steward session (2026-12-01)
+
+A real steward Session was created with `ctx.agents.create` +
+`ctx.agentPresets.mount(agentCtx, 'creation-steward')`, Team mode turned off, and
+the v4-pro model. The steward's global tools were restricted to
+`workbench_steward` and `workbench_ping`; external subagent/CLI/browser tools are
+not visible to it.
+
+Steward session: `5305e187-8c13-42db-a4ed-185bbee8b56e`
+(`[管家] 项目工作台`).
+
+The first prompt asked it to inspect status through `workbench_steward`. It
+called `workbench_steward({action:'status'})`, received the canonical status
+(3 done, 0 open), and replied naturally:
+
+> 项目状态正常：热点追踪工作台（tech-radar）处于 active 状态，待办 0、进行中 0、待验收 0、已完成 3。
+
+This satisfies the user-facing architecture: the user can talk to the steward
+session; the steward can only act through the workbench tool; project mains own
+worker delegation. The panel has a "联系管家" button that ensures/opens this
+session. Browser visual verification of that button is still pending.

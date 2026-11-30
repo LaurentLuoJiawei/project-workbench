@@ -18,7 +18,7 @@ Updated: 2026-12-01 (Phase 0 start)
   (`state.get`, project/card create, claim/report/accept/reject/return/cancel),
   and a minimal board UI (project tabs, four columns, create project/card,
   accept/reject, simulated claim/report, pause/resume). 5 RPC tests added.
-- [x] `npm test`: **66/66 passing** (7 protocol + 39 core + 8 RPC + 3 orchestration + 1 tool helper + 3 scheduler/monitor + 2 steward + 2 digest = 66).
+- [x] `npm test`: **67/67 passing** (7 protocol + 39 core + 9 RPC + 4 orchestration + 1 tool helper + 3 scheduler/monitor + 2 steward + 2 digest = 67).
 - [x] Agent presets registered and active: `preset-creation-steward`,
   `preset-creation-project-main`, `preset-creation-worker`.
 - [x] `workbench_ping` tool registered and called successfully
@@ -53,7 +53,10 @@ Updated: 2026-12-01 (Phase 0 start)
   review, then steward accepted it.
 - [x] Steward `/create`, `/dispatch`, `/audit`, `/accept` verified live on the
   smoke card; tech-radar finished with 3 done / 0 open.
-- [ ] Browser visual verification of the panel/steward dock.
+- [x] Real LLM steward Session: v4-pro, Team off, preset mounted, global tools
+  restricted to `workbench_steward`/`workbench_ping`; it called the tool and
+  replied naturally. Session `5305e187-...`.
+- [ ] Browser visual verification of the panel/steward dock and "联系管家" button.
 - [x] Live dispatch through a real project-main Session: created, Team on,
   preset mounted, brief prompted, `workbench_pool` + `workbench_claim` called,
   card moved to in_progress with a dispatch and claim. See `docs/LIVE-SPIKE.md`.

@@ -256,6 +256,55 @@ export function createOrchestrator(options) {
     })
   }
 
+  let stewardSessionId = null
+
+  async function ensureSteward() {
+    requireCtx()
+    const preset = 'creation-steward'
+    const setup = async agentCtx => {
+      await ctx.agentPresets.mount(agentCtx, preset)
+      // The steward may only act through the workbench tool; keep external
+      // delegation and browser access out of its global tool view.
+      agentCtx.tools.restrict({ allow: ['workbench_steward', 'workbench_ping'] })
+    }
+    if (stewardSessionId) {
+      const live = ctx.agents.get(stewardSessionId)
+      if (live) {
+        await ctx.agentTeams.setEnabled(live, false, AbortSignal.timeout(30_000))
+        return { sessionId: stewardSessionId, created: false }
+      }
+      try {
+        const handle = await ctx.agents.resume({
+          resumeSessionId: stewardSessionId,
+          signal: AbortSignal.timeout(60_000),
+          setup,
+        })
+        await ctx.agentTeams.setEnabled(handle.agent, false, AbortSignal.timeout(30_000))
+        return { sessionId: stewardSessionId, created: false }
+      } catch {
+        stewardSessionId = null
+      }
+    }
+    const sessionId = idFactory()
+    const agentOptions = routeFrom('deepseek-account/deepseek-v4-pro')
+    const handle = await ctx.agents.create({
+      sessionId,
+      meta: { agentPreset: preset },
+      signal: AbortSignal.timeout(120_000),
+      setup,
+      ...(agentOptions === undefined ? {} : { agentOptions }),
+    })
+    await ctx.agentTeams.setEnabled(handle.agent, false, AbortSignal.timeout(30_000))
+    stewardSessionId = sessionId
+    if (typeof ctx.sessionController.rename === 'function') {
+      await ctx.sessionController.rename({
+        sessionId,
+        title: '[管家] 项目工作台',
+      }).catch(() => {})
+    }
+    return { sessionId, created: true }
+  }
+
   function projectMainStatus(project) {
     const sessionId = project?.mainSessionId
     if (!sessionId) return { exists: false, live: false, running: false, sessionId: null }
@@ -330,6 +379,7 @@ export function createOrchestrator(options) {
     claimForAgent,
     reportDoneForAgent,
     resetProjectMain,
+    ensureSteward,
     projectMainStatus,
     projectMainInfo,
   }

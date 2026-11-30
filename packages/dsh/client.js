@@ -383,6 +383,13 @@ window.__ModuleLoader__.load({
           h(Button, { onClick: () => refresh(), disabled: busy }, '刷新'),
           h(Button, { onClick: () => setShowSteward(value => !value), disabled: busy }, showSteward ? '收起管家' : '管家'),
           h(Button, { onClick: () => sendStewardText('/digest'), disabled: busy }, '日报'),
+          h(Button, {
+            onClick: async () => {
+              const result = await run(() => api.ensureSteward())
+              if (result?.sessionId) api.openSession(result.sessionId)
+            },
+            disabled: busy,
+          }, '联系管家'),
           h(Button, { onClick: () => setShowProjectForm(value => !value), disabled: busy }, '＋ 新建项目')),
         error ? h('div', { style: S.error, role: 'alert' }, error) : null,
 
@@ -590,6 +597,7 @@ window.__ModuleLoader__.load({
         pause: projectId => call('project.pause', { projectId }),
         resume: projectId => call('project.resume', { projectId }),
         steward: (text, projectId) => call('steward.command', { text, projectId }),
+        ensureSteward: () => call('steward.session'),
         digestLatest: () => call('digest.latest'),
         digestList: () => call('digest.list'),
         openSession: sessionId => uiWorkspace?.openSession?.(sessionId),
