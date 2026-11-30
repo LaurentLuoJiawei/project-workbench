@@ -266,6 +266,7 @@ window.__ModuleLoader__.load({
       const [cardDraft, setCardDraft] = React.useState({ title: '', requirement: '', acceptance: '' })
       const [showSteward, setShowSteward] = React.useState(true)
       const [latestDigest, setLatestDigest] = React.useState(null)
+      const [resources, setResources] = React.useState(null)
       const [stewardInput, setStewardInput] = React.useState('')
       const [stewardMessages, setStewardMessages] = React.useState([{
         role: 'steward',
@@ -275,12 +276,14 @@ window.__ModuleLoader__.load({
       const refresh = React.useCallback(async (silent = false) => {
         if (!silent) setBusy(true)
         try {
-          const [value, scheduledDigest] = await Promise.all([
+          const [value, scheduledDigest, resourceState] = await Promise.all([
             api.state(),
             api.digestLatest().catch(() => null),
+            api.resources().catch(() => null),
           ])
           setSnapshot(value)
           setLatestDigest(scheduledDigest)
+          setResources(resourceState)
           setSelectedId(current => value.projects.some(project => project.id === current)
             ? current
             : (value.projects[0]?.id ?? null))
@@ -379,6 +382,17 @@ window.__ModuleLoader__.load({
         h('div', { style: S.row },
           h('h1', { style: S.title }, '项目工作台'),
           h('span', { style: S.small }, 'Phase 1 · 本地'),
+          resources
+            ? h('span', {
+                style: {
+                  ...S.small,
+                  ...(resources.decision?.level === 'ok'
+                    ? {}
+                    : { color: 'var(--dsw-alias-text-error, #b42318)' }),
+                },
+                title: (resources.decision?.triggers ?? []).map(item => `${item.metric}=${item.value}`).join(' '),
+              }, `资源 ${resources.decision?.level ?? 'unknown'}`)
+            : null,
           h('span', { style: { flex: 1 } }),
           h(Button, { onClick: () => refresh(), disabled: busy }, '刷新'),
           h(Button, { onClick: () => setShowSteward(value => !value), disabled: busy }, showSteward ? '收起管家' : '管家'),
@@ -607,6 +621,7 @@ window.__ModuleLoader__.load({
         ensureSteward: () => call('steward.session'),
         ensureSupervisor: () => call('supervisor.session'),
         digestLatest: () => call('digest.latest'),
+        resources: () => call('resources.get'),
         digestList: () => call('digest.list'),
         openSession: sessionId => uiWorkspace?.openSession?.(sessionId),
       }

@@ -144,6 +144,20 @@ test('steward.command delegates to the steward handler', async t => {
   assert.equal(result.result.value.projectId, 'p1')
 })
 
+test('card.dispatch is blocked under hard resource pressure', async t => {
+  const { handler } = await setup(t, {
+    getResources: () => ({ decision: { level: 'hard', triggers: [{ metric: 'rssBytes', value: 9 }] } }),
+    dispatchCard: async () => ({ sessionId: 's1' }),
+  })
+  await call(handler, 'project.create', {
+    project: { id: 'p1', name: 'P1', kind: 'agent', adapter: 'dsh', visibility: 'normal', repo: '/tmp/p1' },
+  })
+  const created = await call(handler, 'card.create', { projectId: 'p1', title: 'Card', requirement: 'Do it' })
+  const result = await call(handler, 'card.dispatch', { cardId: created.result.value.id })
+  assert.equal(result.result.ok, false)
+  assert.equal(result.result.error.code, 'workbench/resource-pressure')
+})
+
 test('digest.get and resources.get are exposed over RPC', async t => {
   const { handler } = await setup(t, {
     getResources: () => ({ at: NOW, decision: { level: 'ok' }, sample: { rssBytes: 1 } }),

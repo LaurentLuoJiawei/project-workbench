@@ -18,7 +18,7 @@ Updated: 2026-12-01 (Phase 0 start)
   (`state.get`, project/card create, claim/report/accept/reject/return/cancel),
   and a minimal board UI (project tabs, four columns, create project/card,
   accept/reject, simulated claim/report, pause/resume). 5 RPC tests added.
-- [x] `npm test`: **68/68 passing** (7 protocol + 39 core + 9 RPC + 5 orchestration + 1 tool helper + 3 scheduler/monitor + 2 steward + 2 digest = 68).
+- [x] `npm test`: **69/69 passing** (7 protocol + 39 core + 9 RPC + 5 orchestration + 1 tool helper + 3 scheduler/monitor + 2 steward + 2 digest + 1 resource guard = 69).
 - [x] Agent presets registered and active: `preset-creation-steward`,
   `preset-creation-project-main`, `preset-creation-worker`.
 - [x] `workbench_ping` tool registered and called successfully

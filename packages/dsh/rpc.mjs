@@ -185,11 +185,21 @@ export function createRpcHandler(options) {
         return { ok: true, value: options.listDigests?.() ?? [] }
       case 'resources.get':
         return { ok: true, value: options.getResources?.() ?? { level: 'unknown' } }
-      case 'card.dispatch':
+      case 'card.dispatch': {
         if (typeof options.dispatchCard !== 'function') {
           throw new WorkbenchError('workbench/adapter-unavailable', 'card dispatch is unavailable')
         }
+        const resources = options.getResources?.()
+        const level = resources?.decision?.level
+        if (level === 'hard' || level === 'emergency') {
+          throw new WorkbenchError('workbench/resource-pressure',
+            `resource level ${level}; new dispatch is blocked until pressure clears`, {
+              level,
+              triggers: resources?.decision?.triggers ?? [],
+            })
+        }
         return { ok: true, value: await options.dispatchCard(payload.cardId) }
+      }
       default:
         throw new WorkbenchError('workbench/unknown-method', `unknown method: ${String(method)}`, { method })
     }
