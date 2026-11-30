@@ -18,7 +18,7 @@ Updated: 2026-12-01 (Phase 0 start)
   (`state.get`, project/card create, claim/report/accept/reject/return/cancel),
   and a minimal board UI (project tabs, four columns, create project/card,
   accept/reject, simulated claim/report, pause/resume). 5 RPC tests added.
-- [x] `npm test`: **69/69 passing** (7 protocol + 39 core + 9 RPC + 5 orchestration + 1 tool helper + 3 scheduler/monitor + 2 steward + 2 digest + 1 resource guard = 69).
+- [x] `npm test`: **70/70 passing** (7 protocol + 39 core + 9 RPC + 5 orchestration + 1 tool helper + 3 scheduler/monitor + 2 steward + 2 digest + 1 resource guard + 1 CLI validate = 70).
 - [x] Agent presets registered and active: `preset-creation-steward`,
   `preset-creation-project-main`, `preset-creation-worker`.
 - [x] `workbench_ping` tool registered and called successfully
@@ -59,7 +59,10 @@ Updated: 2026-12-01 (Phase 0 start)
 - [x] Independent supervisor Session (`creation-supervisor`, v4-pro, Team off,
   tools restricted to `workbench_supervisor`/`workbench_ping`); audit tool and
   read-only review count verified. Session `4a29fdb9-...`.
-- [ ] Browser visual verification of the panel/steward dock and session buttons.
+- [x] `npm run validate` with no path validates all six project manifests.
+- [x] Client panel React render smoke: title/project/card/steward dock/buttons/
+  resource chip all present via fake RPC. Pixel/click-through browser verification
+  remains pending (bridge disconnected).
 - [x] Live dispatch through a real project-main Session: created, Team on,
   preset mounted, brief prompted, `workbench_pool` + `workbench_claim` called,
   card moved to in_progress with a dispatch and claim. See `docs/LIVE-SPIKE.md`.

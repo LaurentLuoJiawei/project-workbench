@@ -6,7 +6,7 @@
  * envelope, and emit an event envelope. The DSH adapter is not wired yet; the
  * CLI intentionally refuses a real registration instead of pretending success.
  */
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { loadManifest, validateManifest, formatValidation, PROTOCOL_VERSION } from '../../protocol/validate.mjs'
@@ -14,12 +14,12 @@ import { loadManifest, validateManifest, formatValidation, PROTOCOL_VERSION } fr
 const HELP = `project-workbench CLI
 
 Usage:
-  workbench validate <manifest>
+  workbench validate [manifest ...]
   workbench register <manifest> [--dry-run]
   workbench event emit --project <id> --event <name> [--task <id>] [--payload <json>]
 
 Commands:
-  validate   Validate a workbench.project.yaml/json manifest.
+  validate   Validate one or more manifests; no path validates projects/*.workbench.*.
   register   Validate and print the normalized registration envelope (dry run).
   event      Print a protocol event envelope (adapter wiring is Phase 1).
 `
@@ -45,13 +45,29 @@ async function readJson(path) {
   return JSON.parse(await readFile(resolve(path), 'utf8'))
 }
 
+async function defaultManifestPaths() {
+  const dir = resolve('projects')
+  const names = (await readdir(dir)).filter(name => /\.workbench\.(ya?ml|json)$/iu.test(name)).sort()
+  if (names.length === 0) throw new Error(`no project manifests found under ${dir}`)
+  return names.map(name => resolve(dir, name))
+}
+
 async function validateCommand(options) {
-  const path = options._[0]
-  if (!path) throw new Error('validate requires a manifest path')
-  const manifest = await loadManifest(path)
-  const result = await validateManifest(manifest)
-  console.log(formatValidation(result))
-  return result.ok ? 0 : 1
+  const paths = options._.length > 0 ? options._.map(path => resolve(path)) : await defaultManifestPaths()
+  let ok = true
+  for (const path of paths) {
+    try {
+      const manifest = await loadManifest(path)
+      const result = await validateManifest(manifest)
+      if (paths.length > 1) console.log(`${path}\n${formatValidation(result)}`)
+      else console.log(formatValidation(result))
+      if (!result.ok) ok = false
+    } catch (error) {
+      ok = false
+      console.error(`${path}\nINVALID: ${error?.message ?? error}`)
+    }
+  }
+  return ok ? 0 : 1
 }
 
 async function registerCommand(options) {

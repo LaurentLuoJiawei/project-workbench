@@ -224,3 +224,20 @@ decision.
 
 The panel now has both "联系管家" and "独立审核" buttons; browser visual
 verification remains pending because the bridge is disconnected.
+
+
+## Client render smoke (no browser, 2026-12-01)
+
+The client panel was loaded through its real `window.__ModuleLoader__` factory
+with React 18 and `react-test-renderer` from a temporary dependency install. A
+fake RPC layer returned one active project and one todo card. The rendered tree
+included all expected text and controls:
+
+`项目工作台 | 热点追踪工作台 | Native subagent smoke | 管家指令台 | 联系管家 | 独立审核 | 资源 ok`
+
+This verifies the React tree and data path after the dock/resource/audit changes.
+It is not a pixel-level or click-through browser test; the browser bridge is
+still disconnected, so visual verification remains pending.
+
+Also fixed `npm run validate`: with no path it now validates every
+`projects/*.workbench.yaml`; all six pilot manifests are `VALID`.
