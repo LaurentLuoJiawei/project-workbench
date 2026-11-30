@@ -327,6 +327,7 @@ export function createOrchestrator(options) {
     })
     await ctx.agentTeams.setEnabled(handle.agent, false, AbortSignal.timeout(30_000))
     await core.updateSettings({ [settingsKey]: sessionId }, { actor: { role: 'owner', id: 'host' } })
+    await attachToWorkspace(sessionId, handle.agent.session?.header?.cwd)
     if (typeof ctx.sessionController.rename === 'function') {
       await ctx.sessionController.rename({
         sessionId,
