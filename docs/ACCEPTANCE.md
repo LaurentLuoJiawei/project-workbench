@@ -37,9 +37,10 @@ Updated: 2026-12-01 (Phase 0 start)
   - [ ] Codex provider rows (Astra/Sol/Luna/Terra).
   - [ ] cold token read / reconcile.
 - [x] Initial git commit (`c8fe3a7`).
-- [ ] Second commit for Astra docs/prototypes + DSH spike.
+- [x] Second commit for Astra docs/prototypes + DSH spike (`193b3f3`).
 - [ ] GitHub remote created/pushed (requires `gh auth login` or `GH_TOKEN`;
-      `gh auth status` currently reports no login).
+      `gh auth status` currently reports no login; `git ls-remote` cannot read
+      credentials).
 
 ## Commands used
 
@@ -58,7 +59,8 @@ npm run verify:codex
 - The DSH bundle is installed and active as `dsh-project-workbench` v0.0.1. It
   currently provides the main panel, sidebar entry, `/api/project-workbench`
   ping/diag RPC, and `workbench_ping`; the full role/team/subagent/Codex spike is
-  still pending.
+  still pending. It was toggled off/on after the diag edit to reload the Host
+  plugin; both operations returned `application: applied`.
 - The browser bridge was not connected during this record, so the panel was not
   clicked through from this agent. The plugin row is active; a page refresh
   should surface “项目工作台” in the sidebar.
