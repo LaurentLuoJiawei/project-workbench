@@ -91,3 +91,4 @@ wired in Phase 1.
 - [CODEX_MODELS.md](docs/CODEX_MODELS.md) — verified Codex CLI models and commands
 - [AESTHETIC.md](docs/AESTHETIC.md) — three UI directions, recommended A
 - [IMAGE_ASSETS.md](docs/IMAGE_ASSETS.md) — imagegen verification and optional use
+- [USAGE.md](docs/USAGE.md) — 通过 Workbench 新建自迭代项目的步骤
