@@ -187,6 +187,14 @@ window.__ModuleLoader__.load({
       }
       if (card.status === 'review') {
         actions.push(h(Button, {
+          key: 'audit',
+          disabled: busy,
+          onClick: async () => {
+            const result = await run(() => api.steward(`/audit ${card.id}`, card.projectId))
+            if (result?.reply) setNotice(result.reply)
+          },
+        }, '只读审计'))
+        actions.push(h(Button, {
           key: 'accept',
           disabled: busy,
           primary: true,
@@ -222,7 +230,7 @@ window.__ModuleLoader__.load({
           ? h('div', { style: S.small }, `验收：${card.acceptance.map(item => item.criteria).join('；')}`)
           : null,
         card.claim ? h('div', { style: S.small }, `claim: ${card.claim.owner}`) : null,
-        notice ? h('div', { style: S.small }, notice) : null,
+        notice ? h('div', { style: { ...S.small, whiteSpace: 'pre-wrap' } }, notice) : null,
         rejecting
           ? h('div', { style: { display: 'grid', gap: '6px' } },
               h('input', {
@@ -547,7 +555,7 @@ window.__ModuleLoader__.load({
                   onClick: sendSteward,
                 }, '发送')),
               h('div', { style: { ...S.row, marginTop: '8px' } },
-                ['/status', '/digest', '/cards', '/accept'].map(command => h(Button, {
+                ['/status', '/digest', '/cards', '/audit', '/accept'].map(command => h(Button, {
                   key: command,
                   disabled: busy,
                   onClick: () => sendStewardText(command),
