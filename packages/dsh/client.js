@@ -17,6 +17,32 @@ window.__ModuleLoader__.load({
     const h = React.createElement
 
     const PANEL_KEY = 'project-workbench'
+    const SELECTED_KEY = 'project-workbench:selected-project'
+    const ORDER_KEY = 'project-workbench:project-order'
+    function readStored(key, fallback) {
+      try {
+        const raw = window.localStorage?.getItem(key)
+        return raw ? JSON.parse(raw) : fallback
+      } catch {
+        return fallback
+      }
+    }
+    function writeStored(key, value) {
+      try { window.localStorage?.setItem(key, JSON.stringify(value)) } catch {}
+    }
+    const USER_ACTION_LABELS = {
+      review: '待你验收',
+      needs_human: '需要你确认',
+      question: '需要你回答',
+      blocked: '需要你决定',
+      error: '需要你处理',
+    }
+    function attentionKind(card) {
+      return (card.attention ?? [])[0]?.kind ?? null
+    }
+    function attentionLabel(kind) {
+      return USER_ACTION_LABELS[kind] ?? (kind === 'stalled' ? '等待重试' : kind ? `状态 · ${kind}` : '')
+    }
     const COLUMNS = [
       { id: 'todo', label: '待办' },
       { id: 'in_progress', label: '进行中' },
@@ -105,6 +131,53 @@ window.__ModuleLoader__.load({
         border: '1px solid var(--dsw-alias-separator, rgba(127,127,127,.3))',
         alignSelf: 'start',
       },
+      reviewBox: {
+        border: '1px solid var(--dsw-alias-separator, rgba(127,127,127,.3))',
+        borderRadius: '9px',
+        padding: '9px',
+        background: 'var(--dsw-alias-bg-layer-1, rgba(127,127,127,.04))',
+        display: 'grid',
+        gap: '8px',
+        marginTop: '4px',
+      },
+      reviewSection: { display: 'grid', gap: '4px', fontSize: '12px' },
+      reviewText: { whiteSpace: 'pre-wrap', lineHeight: 1.45, opacity: 0.9, fontSize: '12px' },
+      evidenceItem: {
+        borderTop: '1px dashed var(--dsw-alias-separator, rgba(127,127,127,.25))',
+        paddingTop: '5px',
+        display: 'grid',
+        gap: '3px',
+      },
+      pathRow: { display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' },
+      mono: {
+        fontFamily: 'var(--dsw-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace)',
+        fontSize: '11px',
+        wordBreak: 'break-all',
+        opacity: 0.9,
+      },
+      link: { fontSize: '11px', wordBreak: 'break-all' },
+      auditItem: { display: 'flex', gap: '5px', alignItems: 'flex-start', fontSize: '12px', lineHeight: 1.4 },
+      auditIcon: { fontWeight: 700, width: '14px', flex: '0 0 auto' },
+      tabDrag: { cursor: 'grab' },
+      actionBanner: {
+        border: '1px solid var(--dsw-alias-separator, rgba(180,35,24,.45))',
+        background: 'var(--dsw-alias-bg-layer-2, rgba(180,35,24,.08))',
+        borderRadius: '10px',
+        padding: '8px 10px',
+        marginTop: '10px',
+        display: 'grid',
+        gap: '6px',
+      },
+      actionItem: {
+        textAlign: 'left',
+        border: '1px solid var(--dsw-alias-separator, rgba(127,127,127,.3))',
+        borderRadius: '7px',
+        background: 'transparent',
+        color: 'inherit',
+        padding: '5px 7px',
+        fontSize: '12px',
+        cursor: 'pointer',
+      },
       error: { color: 'var(--dsw-alias-text-error, #b42318)', fontSize: '13px', marginTop: '8px' },
       muted: { opacity: 0.62, fontSize: '12px' },
       stewardPanel: {
@@ -167,12 +240,100 @@ window.__ModuleLoader__.load({
         children)
     }
 
+    function CardDetails({ card, audit, onNotice }) {
+      const evidence = card.evidence ?? []
+      const copy = async text => {
+        try {
+          await navigator.clipboard?.writeText(text)
+          onNotice('路径已复制')
+        } catch {
+          onNotice(text)
+        }
+      }
+      return h('div', { style: S.reviewBox },
+        h('div', { style: { fontWeight: 700, fontSize: '12px' } }, '任务详情'),
+        h('div', { style: S.reviewSection },
+          h('strong', null, '任务需求'),
+          h('div', { style: S.reviewText }, card.requirement || '（无需求说明）')),
+        h('div', { style: S.reviewSection },
+          h('strong', null, '验收标准'),
+          (card.acceptance ?? []).length
+            ? h('ul', { style: { margin: 0, paddingLeft: '18px', display: 'grid', gap: '2px' } },
+                card.acceptance.map(item => h('li', { key: item.id }, item.criteria)))
+            : h('div', { style: S.muted }, '（无验收标准）')),
+        evidence.length
+          ? h('div', { style: S.reviewSection },
+              h('strong', null, `交付证据（${evidence.length}）`),
+              evidence.map((item, index) => h('div', {
+                key: `${index}-${item.label ?? item.path ?? item.url ?? ''}`,
+                style: S.evidenceItem,
+              },
+                h('div', { style: { fontWeight: 600 } }, item.label ?? `证据 ${index + 1}`),
+                item.summary ? h('div', { style: S.reviewText }, item.summary) : null,
+                item.path
+                  ? h('div', { style: S.pathRow },
+                      h('code', { style: S.mono }, item.path),
+                      h(Button, { onClick: () => copy(item.path) }, '复制'))
+                  : null,
+                item.url
+                  ? h('a', { href: item.url, target: '_blank', rel: 'noreferrer', style: S.link }, item.url)
+                  : null)))
+          : null,
+        h('div', { style: S.reviewSection },
+          h('strong', null, '派单与执行'),
+          h('div', { style: S.small }, [
+            card.currentDispatchId ? `dispatch ${card.currentDispatchId.slice(0, 12)}` : '尚未派单',
+            `尝试 ${card.attempt ?? 0}`,
+            card.claim ? `claim 至 ${String(card.claim.expiresAt ?? '').slice(11, 16)}Z` : null,
+          ].filter(Boolean).join(' · '))),
+        (card.attention ?? []).length
+          ? h('div', { style: S.reviewSection },
+              h('strong', null, '当前提示'),
+              card.attention.map((item, index) => h('div', {
+                key: `${item.kind}-${index}`,
+                style: S.small,
+              }, `${attentionLabel(item.kind)}${item.reason ? `：${item.reason}` : ''}`)))
+          : null,
+        card.status === 'review'
+          ? h('div', { style: S.reviewSection },
+              h('strong', null, '只读审计清单'),
+              audit
+                ? h('div', { style: { display: 'grid', gap: '5px' } },
+                    h('div', {
+                      style: {
+                        fontWeight: 600,
+                        fontSize: '12px',
+                        color: audit.verdict === 'fail' ? 'var(--dsw-alias-text-error, #b42318)' : undefined,
+                      },
+                    }, `结论：${audit.verdict === 'pass' ? '通过（建议）' : audit.verdict === 'fail' ? '不通过（建议）' : '需要人工核验'} · 最终由你验收`),
+                    (audit.checklist ?? []).map((item, index) => h('div', {
+                      key: item.id ?? index,
+                      style: S.auditItem,
+                    },
+                      h('span', {
+                        style: {
+                          ...S.auditIcon,
+                          color: item.status === 'fail'
+                            ? 'var(--dsw-alias-text-error, #b42318)'
+                            : item.status === 'pass' ? 'var(--dsw-alias-text-success, #12805c)' : undefined,
+                        },
+                      }, item.status === 'pass' ? '✓' : item.status === 'fail' ? '✗' : '?'),
+                      h('span', null, h('strong', null, item.label), item.detail ? `：${item.detail}` : ''))))
+                : h('div', { style: S.muted }, '点「查看审计」加载检查清单；它只读，结论仅作建议。'))
+          : null,
+        card.status === 'todo'
+          ? h('div', { style: S.muted }, '尚未开始执行；派单后由项目主领取。')
+          : null,
+      )
+    }
+
     function CardView({ card, api, run, busy }) {
       const [rejecting, setRejecting] = React.useState(false)
       const [accepting, setAccepting] = React.useState(false)
       const [note, setNote] = React.useState('')
       const [acceptNote, setAcceptNote] = React.useState('')
       const [notice, setNotice] = React.useState('')
+      const [audit, setAudit] = React.useState(null)
       const attention = card.attention?.[0]
       const actions = []
 
@@ -192,10 +353,10 @@ window.__ModuleLoader__.load({
           key: 'audit',
           disabled: busy,
           onClick: async () => {
-            const result = await run(() => api.steward(`/audit ${card.id}`, card.projectId))
-            if (result?.reply) setNotice(result.reply)
+            const result = await run(() => api.audit(card.id))
+            if (result) setAudit(result)
           },
-        }, '只读审计'))
+        }, audit ? '刷新审计' : '查看审计'))
         actions.push(h(Button, {
           key: 'accept',
           disabled: busy,
@@ -208,14 +369,24 @@ window.__ModuleLoader__.load({
           onClick: () => setRejecting(value => !value),
         }, '打回'))
       }
-      if (card.status !== 'done' && !card.archivedAt) {
+      const isActive = card.status === 'in_progress' || card.status === 'review'
+      if (isActive && !card.archivedAt) {
         actions.push(h(Button, {
-          key: 'cancel',
+          key: 'return',
           disabled: busy,
           onClick: () => {
-            if (window.confirm('取消并回流到待办？')) run(() => api.cancel(card.id, 'return'))
+            if (window.confirm('回流到待办？')) run(() => api.cancel(card.id, 'return'))
           },
-        }, '取消回流'))
+        }, '回流'))
+      }
+      if (card.status !== 'done' && !isActive && !card.archivedAt) {
+        actions.push(h(Button, {
+          key: 'archive',
+          disabled: busy,
+          onClick: () => {
+            if (window.confirm('归档卡片？')) run(() => api.archiveCard(card.id))
+          },
+        }, '归档'))
       }
 
       return h('div', { style: S.card },
@@ -227,12 +398,10 @@ window.__ModuleLoader__.load({
           card.attempt > 0 ? h('span', { style: S.small }, `尝试 ${card.attempt}`) : null,
           card.returnCount > 0 ? h('span', { style: S.small }, `退回 ${card.returnCount}`) : null),
         attention ? h('span', { style: S.attention, title: attention.reason }, `需要你 · ${attention.kind}`) : null,
-        card.requirement ? h('div', { style: { fontSize: '12px', opacity: 0.8, lineHeight: 1.4 } }, card.requirement) : null,
-        card.acceptance?.length
-          ? h('div', { style: S.small }, `验收：${card.acceptance.map(item => item.criteria).join('；')}`)
-          : null,
         card.claim ? h('div', { style: S.small }, `claim: ${card.claim.owner}`) : null,
         notice ? h('div', { style: { ...S.small, whiteSpace: 'pre-wrap' } }, notice) : null,
+        h(CardDetails, { card, audit, onNotice: setNotice }),
+
         accepting
           ? h('div', { style: { display: 'grid', gap: '6px' } },
               h('input', {
@@ -281,7 +450,11 @@ window.__ModuleLoader__.load({
 
     function WorkbenchPanel({ api }) {
       const [snapshot, setSnapshot] = React.useState(null)
-      const [selectedId, setSelectedId] = React.useState(null)
+      const [selectedId, setSelectedId] = React.useState(() => readStored(SELECTED_KEY, null))
+      const [projectOrder, setProjectOrder] = React.useState(() => {
+        const stored = readStored(ORDER_KEY, [])
+        return Array.isArray(stored) ? stored : []
+      })
       const [error, setError] = React.useState(null)
       const [busy, setBusy] = React.useState(false)
       const [showProjectForm, setShowProjectForm] = React.useState(false)
@@ -309,9 +482,26 @@ window.__ModuleLoader__.load({
           setSnapshot(value)
           setLatestDigest(scheduledDigest)
           setResources(resourceState)
-          setSelectedId(current => value.projects.some(project => project.id === current)
-            ? current
-            : (value.projects[0]?.id ?? null))
+          const visibleProjects = (value.projects ?? []).filter(project => !project.archivedAt && project.visibility !== 'masked')
+          const visibleIds = visibleProjects.map(project => project.id)
+          setProjectOrder(current => {
+            const kept = current.filter(id => visibleIds.includes(id))
+            const added = visibleIds.filter(id => !kept.includes(id))
+            const next = [...kept, ...added]
+            if (next.length === current.length && next.every((id, index) => id === current[index])) return current
+            writeStored(ORDER_KEY, next)
+            return next
+          })
+          setSelectedId(current => {
+            const stored = visibleProjects.some(project => project.id === current)
+              ? current
+              : readStored(SELECTED_KEY, null)
+            const chosen = visibleProjects.some(project => project.id === stored)
+              ? stored
+              : (visibleProjects[0]?.id ?? null)
+            if (chosen) writeStored(SELECTED_KEY, chosen)
+            return chosen
+          })
           setError(null)
         } catch (cause) {
           setError(String(cause?.message ?? cause))
@@ -341,7 +531,20 @@ window.__ModuleLoader__.load({
         }
       }, [refresh])
 
-      const selectedProject = snapshot?.projects.find(project => project.id === selectedId) ?? null
+      const visibleProjects = (snapshot?.projects ?? []).filter(project => !project.archivedAt && project.visibility !== 'masked')
+      const orderedProjects = (() => {
+        const byId = new Map(visibleProjects.map(project => [project.id, project]))
+        const ordered = projectOrder.map(id => byId.get(id)).filter(Boolean)
+        for (const project of visibleProjects) {
+          if (!ordered.includes(project)) ordered.push(project)
+        }
+        return ordered
+      })()
+      const selectedProject = visibleProjects.find(project => project.id === selectedId) ?? null
+      const actionItems = (snapshot?.cards ?? []).filter(card =>
+        !card.archivedAt
+        && visibleProjects.some(project => project.id === card.projectId)
+        && (card.status === 'review' || USER_ACTION_LABELS[attentionKind(card)]))
       const cards = snapshot?.cards.filter(card => card.projectId === selectedId && !card.archivedAt) ?? []
       const byStatus = Object.fromEntries(COLUMNS.map(column => [
         column.id,
@@ -371,6 +574,21 @@ window.__ModuleLoader__.load({
         }
       }, [api, refresh, selectedProject])
       const sendSteward = () => sendStewardText(stewardInput)
+
+      const selectProject = React.useCallback(id => {
+        setSelectedId(id)
+        writeStored(SELECTED_KEY, id)
+      }, [])
+      const reorderProject = React.useCallback((fromId, toId) => {
+        if (!fromId || !toId || fromId === toId) return
+        setProjectOrder(current => {
+          const next = current.filter(id => id !== fromId)
+          const index = next.indexOf(toId)
+          next.splice(index < 0 ? next.length : index, 0, fromId)
+          writeStored(ORDER_KEY, next)
+          return next
+        })
+      }, [])
 
       React.useEffect(() => {
         const element = stewardListRef.current
@@ -477,6 +695,17 @@ window.__ModuleLoader__.load({
               }, latestDigest.text))
           : null,
 
+        actionItems.length
+          ? h('div', { style: S.actionBanner },
+              h('strong', null, `需要你处理 ${actionItems.length} 项`),
+              actionItems.map(item => h('button', {
+                key: item.id,
+                type: 'button',
+                style: S.actionItem,
+                onClick: () => selectProject(item.projectId),
+              }, `${visibleProjects.find(project => project.id === item.projectId)?.name ?? item.projectId} · ${item.title} · ${item.status === 'review' ? '待你验收' : attentionLabel(attentionKind(item))}`)))
+          : null,
+
         showProjectForm
           ? h('div', { style: S.panel },
               h('div', { style: S.formRow },
@@ -522,12 +751,26 @@ window.__ModuleLoader__.load({
 
         snapshot
           ? h('div', { style: S.tabs },
-              snapshot.projects.filter(project => project.visibility !== 'masked').map(project => h('button', {
-                key: project.id,
-                type: 'button',
-                onClick: () => setSelectedId(project.id),
-                style: { ...S.tab, ...(project.id === selectedId ? S.tabActive : {}) },
-              }, `${project.name} · ${project.work?.total ?? 0}`)))
+              orderedProjects.map(project => {
+                const actionCount = actionItems.filter(item => item.projectId === project.id).length
+                return h('button', {
+                  key: project.id,
+                  type: 'button',
+                  draggable: true,
+                  onClick: () => selectProject(project.id),
+                  onDragStart: event => {
+                    event.dataTransfer?.setData('text/plain', project.id)
+                    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
+                  },
+                  onDragOver: event => event.preventDefault(),
+                  onDrop: event => {
+                    event.preventDefault()
+                    reorderProject(event.dataTransfer?.getData('text/plain'), project.id)
+                  },
+                  style: { ...S.tab, ...S.tabDrag, ...(project.id === selectedId ? S.tabActive : {}) },
+                  title: '点击切换；拖动可排序',
+                }, `${project.name} · ${project.work?.total ?? 0}${actionCount ? ` · ⚠${actionCount}` : ''}`)
+              }))
           : h('div', { style: S.muted, role: 'status' }, '读取中…'),
 
         !snapshot
@@ -553,7 +796,19 @@ window.__ModuleLoader__.load({
                     onClick: () => run(() => selectedProject.state === 'paused'
                       ? api.resume(selectedProject.id)
                       : api.pause(selectedProject.id)),
-                  }, selectedProject.state === 'paused' ? '恢复' : '暂停')),
+                  }, selectedProject.state === 'paused' ? '恢复' : '暂停'),
+                  h(Button, {
+                    disabled: busy,
+                    onClick: async () => {
+                      if (!window.confirm('归档项目？归档后从默认列表隐藏，主会话一并归档。')) return
+                      const result = await run(() => api.archiveProject(selectedProject.id))
+                      if (result) {
+                        setSelectedId(current => current === selectedProject.id
+                          ? (visibleProjects.find(project => project.id !== selectedProject.id)?.id ?? null)
+                          : current)
+                      }
+                    },
+                  }, '归档')),
                 h('div', { style: { ...S.row, marginTop: '6px' } },
                   COLUMNS.map(column => h('span', { key: column.id, style: S.small },
                     `${column.label} ${selectedProject.work?.[column.id] ?? 0}`))),
@@ -680,6 +935,9 @@ window.__ModuleLoader__.load({
         cancel: (cardId, mode) => call('card.cancel', { cardId, mode, note: 'UI 取消' }),
         pause: projectId => call('project.pause', { projectId }),
         resume: projectId => call('project.resume', { projectId }),
+        archiveProject: projectId => call('project.archive', { projectId }),
+        archiveCard: cardId => call('card.archive', { cardId }),
+        audit: cardId => call('audit.get', { cardId }),
         steward: (text, projectId) => call('steward.command', { text, projectId }),
         ensureSteward: () => call('steward.session'),
         ensureSupervisor: () => call('supervisor.session'),

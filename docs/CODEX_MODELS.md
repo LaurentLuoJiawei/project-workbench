@@ -15,7 +15,8 @@ Recorded: **2026-12-01** (Asia/Shanghai). Machine: Apple M1 Pro, 32 GB RAM, 10 c
 
 | Model | Result | Intended role |
 |---|---|---|
-| `gpt-6.2-astra` | ✅ | 方案、架构、审美、拆解（Astra） |
+| `gpt-6.2-astra` | ✅ CLI | 方案、架构、审美、拆解（Astra CLI 可选） |
+| `gpt-6-astra` | ✅ CLI + DSH provider | Astra 的 DSH runtime 配置（已验证可用） |
 | `gpt-6.2-sol` | ✅ | 联调、审查、验收（复杂） |
 | `gpt-6.1-sol` | ✅ | 联调、审查、验收（一般） |
 | `gpt-5.6-luna` | ✅ | 明确、重复的执行任务（Luna） |
@@ -57,11 +58,14 @@ distinct registry name and a PATH that puts `~/.local/bin` first:
       PATH: /Users/luojiawei/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin
 ```
 
-Repeat for `workbench-sol` (`gpt-6.2-sol`), `workbench-luna` (`gpt-5.6-luna`),
+The Astra DSH provider row uses `model: gpt-6-astra` (the model the earlier live
+`subagent_codex` session verified); the CLI also accepts `gpt-6.2-astra`.
+Repeat for `workbench-sol` (`gpt-6.1-sol`), `workbench-luna` (`gpt-5.6-luna`),
 and `workbench-terra` (`gpt-6.1-terra`). The corresponding `tool-subagent`
 rows need `maxDepth: provider-managed` because external providers cannot
-enforce depth. The existing profile row uses
-`codex-auto-review` and fnm 0.142.5; do not reuse it for these models.
+enforce depth. The existing profile `subagent-codex` row still points at fnm `codex` 0.142.5,
+which is too old for these models; use the absolute `~/.local/bin/codex` 0.172.0
+path in provider rows (as the workbench rows do).
 
 ## Re-run
 

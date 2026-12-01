@@ -20,14 +20,16 @@ Phase 0 scaffold:
 - [x] Codex model verification record (script included, run recorded in `docs/CODEX_MODELS.md`)
 - [x] Astra architecture + 3 aesthetic directions/prototypes (recommendation A)
 - [x] DSH Phase 0 panel/sidebar/RPC/tool spike installed; full contract spike pending
-- [x] Core foundation: store, lifecycle, service, pool, resource, digest, audit, steward; 77 tests passing
+- [x] Core foundation: store, lifecycle, service, pool, resource, digest, audit, steward; 89 tests passing
 - [x] Host RPC integration + minimal project/card board (Phase 1 scaffolding)
 - [x] Agent presets (`creation-steward` / `-project-main` / `-worker`) and project-main dispatch/tools
-- [x] Host RPC + integration tests: 77/77 passing (`npm test`)
+- [x] Host RPC + integration tests: 89/89 passing (`npm test`)
 - [x] Host pool scheduler + resource monitor + digest RPC
 - [x] four Codex provider rows (Astra/Sol/Luna/Terra) active and exposed as `codex_*` tools
 - [x] initial commit
 - [x] GitHub remote created/pushed over SSH (`git@github.com:LaurentLuoJiawei/project-workbench.git`)
+- [x] v2 iteration: project/card/session archive, progress in dispatch brief and `/status`, structured acceptance review, draggable project tabs
+- [x] Codex Astra provider verified live (`gpt-6-astra`); Sol/Luna/Terra rows remain wired but Sol app-server returns product-error
 
 The DSH plugin, Pool Scheduler, Resource Governor, supervisor Session, 09:30
 digest scheduler, steward command dock and Codex provider tools are all built,

@@ -31,7 +31,15 @@ function setup() {
     attention: null,
   }
   const core = {
-    snapshot: () => ({ projects: [project], cards: Object.values(cards), dispatches: [] }),
+    snapshot: () => ({
+      projects: [project],
+      cards: Object.values(cards),
+      dispatches: [
+        { id: 'd-aaa11111', projectId: 'p1', status: 'claimed', owner: 'owner-aaaaaaaa', createdAt: '2026-12-01T00:00:00.000Z' },
+        { id: 'd-bbb22222', projectId: 'p1', status: 'accepted', owner: 'owner-bbbbbbbb', createdAt: '2026-11-30T23:00:00.000Z' },
+        { id: 'd-ccc33333', projectId: 'p1', status: 'failed', owner: 'owner-cccccccc', createdAt: '2026-11-30T22:00:00.000Z' },
+      ],
+    }),
     acceptCard: (id, options) => { calls.push(['accept', id, options]); return { ...cards[id], status: 'done' } },
     rejectCard: (id, options) => { calls.push(['reject', id, options]); return { ...cards[id], status: 'todo' } },
     returnCard: (id, options) => { calls.push(['return', id, options]); return { ...cards[id], status: 'todo' } },
@@ -52,6 +60,19 @@ test('status and digest are read-only and actionable', async () => {
   const { steward, calls } = setup()
   const status = await steward.run('/status')
   assert.match(status.reply, /P1/)
+  assert.match(status.reply, /最近派单/)
+  assert.match(status.reply, /d-aaa111/)
+  assert.match(status.reply, /已领取/)
+  assert.match(status.reply, /owner-aa/)
+  assert.match(status.reply, /d-bbb222/)
+  assert.match(status.reply, /已验收/)
+  assert.match(status.reply, /d-ccc333/)
+  assert.match(status.reply, /失败/)
+  // running card detail and dispatch time format
+  assert.match(status.reply, /进行中：Active card（c3，claim 至 \?Z）/)
+  assert.match(status.reply, /2026-12-01 00:00/)
+  assert.match(status.reply, /2026-11-30 23:00/)
+  assert.match(status.reply, /2026-11-30 22:00/)
   assert.equal(calls.length, 0)
   const digest = await steward.run('/digest')
   assert.match(digest.reply, /项目工作台日报/)
@@ -95,4 +116,46 @@ test('create and pause/resume mutate the current project', async () => {
   await steward.run('/resume')
   assert.equal(calls[1][0], 'pause')
   assert.equal(calls[2][0], 'resume')
+})
+
+test('/status sorts dispatches desc, truncates to 5 and filters by project', async () => {
+  const project1 = { id: 'p1', name: 'P1', state: 'active', visibility: 'normal', work: { todo: 0, in_progress: 0, review: 0, done: 0 }, attention: null }
+  const project2 = { id: 'p2', name: 'P2', state: 'active', visibility: 'normal', work: { todo: 0, in_progress: 0, review: 0, done: 0 }, attention: null }
+  const project3 = { id: 'p3', name: 'P3', state: 'active', visibility: 'normal', work: { todo: 0, in_progress: 0, review: 0, done: 0 }, attention: null }
+  // Deliberately shuffled input: the implementation must sort by createdAt desc.
+  const dispatches = [
+    { id: 'd-p1-03', projectId: 'p1', status: 'reported', owner: 'o-03', createdAt: '2026-12-01T03:00:00.000Z' },
+    { id: 'd-p2-01', projectId: 'p2', status: 'claimed', owner: 'o-p2', createdAt: '2026-12-01T08:00:00.000Z' },
+    { id: 'd-p1-07', projectId: 'p1', status: 'claimed', owner: 'o-07', createdAt: '2026-12-01T07:00:00.000Z' },
+    { id: 'd-p1-01', projectId: 'p1', status: 'cancelled', owner: 'o-01', createdAt: '2026-12-01T01:00:00.000Z' },
+    { id: 'd-p1-05', projectId: 'p1', status: 'failed', owner: 'o-05', createdAt: '2026-12-01T05:00:00.000Z' },
+    { id: 'd-p1-02', projectId: 'p1', status: 'expired', owner: 'o-02', createdAt: '2026-12-01T02:00:00.000Z' },
+    { id: 'd-p1-06', projectId: 'p1', status: 'accepted', owner: 'o-06', createdAt: '2026-12-01T06:00:00.000Z' },
+    { id: 'd-p1-04', projectId: 'p1', status: 'rejected', owner: 'o-04', createdAt: '2026-12-01T04:00:00.000Z' },
+  ]
+  const core = {
+    snapshot: () => ({ projects: [project1, project2, project3], cards: [], dispatches }),
+  }
+  const steward = createStewardCommands({ getService: async () => core, orchestrator: {} })
+  const reply = (await steward.run('/status')).reply
+
+  const p1Section = reply.slice(reply.indexOf('P1（p1）'), reply.indexOf('P2（p2）'))
+  const expectedDesc = ['d-p1-07', 'd-p1-06', 'd-p1-05', 'd-p1-04', 'd-p1-03']
+  const positions = expectedDesc.map(id => p1Section.indexOf(id))
+  for (const position of positions) assert.ok(position !== -1)
+  for (let index = 1; index < positions.length; index += 1) {
+    assert.ok(positions[index - 1] < positions[index], `${expectedDesc[index - 1]} 应排在 ${expectedDesc[index]} 之前`)
+  }
+  assert.doesNotMatch(p1Section, /d-p1-02/)
+  assert.doesNotMatch(p1Section, /d-p1-01/)
+  assert.doesNotMatch(p1Section, /d-p2-01/)
+  assert.match(p1Section, /2026-12-01 07:00/)
+
+  const p2Section = reply.slice(reply.indexOf('P2（p2）'))
+  assert.match(p2Section, /d-p2-01/)
+  assert.doesNotMatch(p2Section, /d-p1-07/)
+
+  const p3Section = reply.slice(reply.indexOf('P3（p3）'))
+  assert.match(p3Section, /最近派单：/)
+  assert.match(p3Section, /（无）/)
 })

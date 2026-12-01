@@ -237,3 +237,92 @@ test('card.dispatch delegates to the orchestrator and reports adapter absence', 
   assert.equal(unavailable.result.ok, false)
   assert.equal(unavailable.result.error.code, 'workbench/adapter-unavailable')
 })
+
+test('session.archive delegates to archiveSession and reports absence', async t => {
+  const calls = []
+  const { handler } = await setup(t, {
+    archiveSession: async id => {
+      calls.push(id)
+      return { id, archived: true }
+    },
+  })
+  const archived = await call(handler, 'session.archive', { sessionId: 's1' })
+  assert.equal(archived.result.ok, true)
+  assert.deepEqual(archived.result.value, { id: 's1', archived: true })
+  assert.deepEqual(calls, ['s1'])
+
+  const { handler: noSession } = await setup(t)
+  const unavailable = await call(noSession, 'session.archive', { sessionId: 's1' })
+  assert.equal(unavailable.result.ok, false)
+  assert.equal(unavailable.result.error.code, 'workbench/adapter-unavailable')
+})
+
+test('project.archive archives the main session best-effort', async t => {
+  const calls = []
+  const { handler } = await setup(t, {
+    archiveSession: async id => {
+      calls.push(id)
+      return { id, archived: true }
+    },
+  })
+  const created = await call(handler, 'project.create', {
+    project: {
+      id: 'p-main',
+      name: 'P Main',
+      kind: 'agent',
+      adapter: 'dsh',
+      visibility: 'normal',
+      repo: '/tmp/p-main',
+      mainSessionId: 's-main',
+    },
+  })
+  assert.equal(created.result.ok, true)
+
+  const result = await call(handler, 'project.archive', { projectId: 'p-main' })
+  assert.equal(result.result.ok, true)
+  assert.equal(result.result.value.state, 'archived')
+  assert.deepEqual(calls, ['s-main'])
+})
+
+test('session.archive surfaces archiveSession errors and undefined results', async t => {
+  const { handler: throwing } = await setup(t, {
+    archiveSession: async () => {
+      throw new Error('boom')
+    },
+  })
+  const failed = await call(throwing, 'session.archive', { sessionId: 's1' })
+  assert.equal(failed.result.ok, false)
+  assert.equal(failed.result.error.code, 'workbench/internal')
+
+  const { handler: undefinedResult } = await setup(t, {
+    archiveSession: async () => undefined,
+  })
+  const unavailable = await call(undefinedResult, 'session.archive', { sessionId: 's1' })
+  assert.equal(unavailable.result.ok, false)
+  assert.equal(unavailable.result.error.code, 'workbench/adapter-unavailable')
+})
+
+test('project.archive still archives when main session archive throws synchronously', async t => {
+  const calls = []
+  const { handler } = await setup(t, {
+    archiveSession: id => {
+      calls.push(id)
+      throw new Error('sync boom')
+    },
+  })
+  await call(handler, 'project.create', {
+    project: {
+      id: 'p-sync',
+      name: 'P Sync',
+      kind: 'agent',
+      adapter: 'dsh',
+      visibility: 'normal',
+      repo: '/tmp/p-sync',
+      mainSessionId: 's-sync',
+    },
+  })
+  const result = await call(handler, 'project.archive', { projectId: 'p-sync' })
+  assert.equal(result.result.ok, true)
+  assert.equal(result.result.value.state, 'archived')
+  assert.deepEqual(calls, ['s-sync'])
+})

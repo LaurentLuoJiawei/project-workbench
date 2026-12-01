@@ -20,6 +20,24 @@ const STATUS_LABEL = {
 }
 const STATUS_ORDER = { todo: 0, in_progress: 1, review: 2, done: 3 }
 
+const DISPATCH_LABEL = {
+  claimed: '已领取',
+  running: '运行中',
+  reported: '已上报',
+  accepted: '已验收',
+  rejected: '已打回',
+  expired: '已过期',
+  failed: '失败',
+  cancelled: '已取消',
+}
+
+function formatTime(iso) {
+  if (!iso) return '?'
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return '?'
+  return date.toISOString().slice(0, 16).replace('T', ' ')
+}
+
 function formatProjectLine(project) {
   const work = project.work ?? {}
   return `${project.name}（${project.id}）· ${project.state} · 待办 ${work.todo ?? 0} · 进行中 ${work.in_progress ?? 0} · 待验收 ${work.review ?? 0} · 完成 ${work.done ?? 0}`
@@ -106,6 +124,18 @@ export function createStewardCommands({ getService, orchestrator }) {
               ? new Date(card.claim.expiresAt).toISOString().slice(11, 16)
               : '?'
             lines.push(`  · 进行中：${card.title}（${card.id.slice(0, 8)}，claim 至 ${expires}Z）`)
+          }
+          const recent = snapshot.dispatches
+            .filter(dispatch => dispatch.projectId === project.id)
+            .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+            .slice(0, 5)
+          lines.push('  最近派单：')
+          if (recent.length === 0) {
+            lines.push('  · （无）')
+          } else {
+            for (const dispatch of recent) {
+              lines.push(`  · ${String(dispatch.id).slice(0, 8)}（${DISPATCH_LABEL[dispatch.status] ?? dispatch.status}，owner ${String(dispatch.owner ?? '').slice(0, 8)}，${formatTime(dispatch.createdAt)}）`)
+            }
           }
         }
         if (lines.length === 0) lines.push('还没有项目。')

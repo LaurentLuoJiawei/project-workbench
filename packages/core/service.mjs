@@ -26,7 +26,7 @@ import {
 import { JsonStore } from './store.mjs'
 
 const DEFAULT_MAX_ACTIVE_RUNS = 4
-const DEFAULT_CLAIM_TTL_MS = 10 * 60 * 1000
+const DEFAULT_CLAIM_TTL_MS = 30 * 60 * 1000
 const AUDIT_LIMIT = 5000
 
 function roleOf(actor) {

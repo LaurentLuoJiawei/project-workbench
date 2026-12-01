@@ -18,6 +18,24 @@ export const PRESET = {
 const DEFAULT_TIME_ZONE = 'Asia/Shanghai'
 const DEFAULT_PROJECT_MAIN_PRESET = PRESET.projectMain
 
+const DISPATCH_LABEL = {
+  claimed: '已领取',
+  running: '运行中',
+  reported: '已上报',
+  accepted: '已验收',
+  rejected: '已打回',
+  expired: '已过期',
+  failed: '失败',
+  cancelled: '已取消',
+}
+
+function formatTime(iso) {
+  if (!iso) return '?'
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return '?'
+  return date.toISOString().slice(0, 16).replace('T', ' ')
+}
+
 function routeFrom(value) {
   if (typeof value !== 'string') return undefined
   const index = value.indexOf('/')
@@ -29,13 +47,21 @@ function presetOf(agent) {
   return agent?.session?.header?.agentPreset ?? null
 }
 
-function briefFor({ project, card }) {
+function briefFor({ project, card, progress }) {
   const acceptance = (card.acceptance ?? []).map(item => `- ${item.criteria}`).join('\n') || '- （项目未填写验收标准）'
   const status = card.status === 'in_progress'
     ? `当前状态：你已领取这张卡（dispatchId ${card.currentDispatchId ?? '未知'}）。请继续执行，不要重复 claim。`
     : card.status === 'review'
       ? '当前状态：这张卡已在待验收，不要重复执行。'
       : '当前状态：待办。'
+  const work = progress?.work ?? {}
+  const recent = progress?.recentDispatches ?? []
+  const recentLines = recent.map(dispatch =>
+    `- ${String(dispatch.id).slice(0, 8)}（${DISPATCH_LABEL[dispatch.status] ?? dispatch.status}，${formatTime(dispatch.createdAt)}）`)
+  const progressBlock = [
+    `当前进展：待办 ${work.todo ?? 0} · 进行中 ${work.in_progress ?? 0} · 待验收 ${work.review ?? 0}`,
+    ...(recentLines.length ? ['最近派单：', ...recentLines] : ['最近派单：（无）']),
+  ]
   return [
     '[项目工作台派单]',
     `项目：${project.name}（${project.id}）`,
@@ -45,6 +71,8 @@ function briefFor({ project, card }) {
     '验收标准：',
     acceptance,
     status,
+    '',
+    ...progressBlock,
     '',
     '请按以下顺序工作：',
     '1. 调用 workbench_pool 查看本项目待办池和已有 run。',
@@ -172,7 +200,25 @@ export function createOrchestrator(options) {
     const project = core.getProject(card.projectId)
     const { sessionId, created } = await ensureProjectMain(project)
     const requestId = idFactory()
-    const brief = briefFor({ project, card })
+    const snapshot = core.snapshot()
+    const snapshotProject = snapshot.projects.find(item => item.id === project.id) ?? project
+    const projectDispatches = snapshot.dispatches
+      .filter(dispatch => dispatch.projectId === project.id)
+      .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+    const work = snapshotProject.work ?? {}
+    const progress = {
+      work: {
+        todo: work.todo ?? 0,
+        in_progress: work.in_progress ?? 0,
+        review: work.review ?? 0,
+      },
+      recentDispatches: projectDispatches.slice(0, 3).map(dispatch => ({
+        id: dispatch.id,
+        status: dispatch.status,
+        createdAt: dispatch.createdAt,
+      })),
+    }
+    const brief = briefFor({ project: snapshotProject, card, progress })
     await ctx.sessionController.prompt({
       requestId,
       sessionId,

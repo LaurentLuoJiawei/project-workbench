@@ -12,7 +12,7 @@ const OWNER = { role: 'owner', id: 'owner' }
 
 /**
  * Build the POST handler used by connection.fetch.register.
- * @param {{getService: () => Promise<object>, getCapabilities?: () => object, dispatchCard?: (cardId: string) => Promise<object>, endpoint?: string}} options - handler options.
+ * @param {{getService: () => Promise<object>, getCapabilities?: () => object, dispatchCard?: (cardId: string) => Promise<object>, archiveSession?: (sessionId: string) => Promise<object>, endpoint?: string}} options - handler options.
  * @returns {(request: Request) => Promise<Response>} handler.
  */
 export function createRpcHandler(options) {
@@ -56,8 +56,17 @@ export function createRpcHandler(options) {
         return { ok: true, value: await service.pauseProject(payload.projectId, OWNER) }
       case 'project.resume':
         return { ok: true, value: await service.resumeProject(payload.projectId, OWNER) }
-      case 'project.archive':
-        return { ok: true, value: await service.archiveProject(payload.projectId, { actor: OWNER }) }
+      case 'project.archive': {
+        const archived = await service.archiveProject(payload.projectId, { actor: OWNER })
+        if (archived?.mainSessionId && typeof options.archiveSession === 'function') {
+          try {
+            await options.archiveSession(archived.mainSessionId)
+          } catch {
+            // best-effort: a main-session archive failure must not block the project archive.
+          }
+        }
+        return { ok: true, value: archived }
+      }
       case 'card.create':
         return { ok: true, value: await service.createCard(payload.card ?? payload, OWNER) }
       case 'card.accept':
@@ -113,6 +122,16 @@ export function createRpcHandler(options) {
       case 'steward.session': {
         if (!orchestrator) throw new WorkbenchError('workbench/unavailable', 'orchestrator is unavailable')
         return { ok: true, value: await orchestrator.ensureSteward() }
+      }
+      case 'session.archive': {
+        if (typeof options.archiveSession !== 'function') {
+          throw new WorkbenchError('workbench/adapter-unavailable', 'session archive is unavailable')
+        }
+        const value = await options.archiveSession(payload.sessionId)
+        if (value === undefined) {
+          throw new WorkbenchError('workbench/adapter-unavailable', 'session archive is unavailable')
+        }
+        return { ok: true, value }
       }
       case 'steward.command': {
         if (!options.steward) {

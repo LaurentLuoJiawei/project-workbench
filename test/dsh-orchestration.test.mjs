@@ -134,8 +134,74 @@ test('dispatch creates a project main, enables Team, prompts and flushes', async
   assert.ok(attached.some(item => item.cwd === '/tmp/tech-radar' && item.sessionId === result.sessionId))
   assert.equal(prompts.length, 1)
   assert.ok(prompts[0].content[0].text.includes(card.title))
+  assert.ok(prompts[0].content[0].text.includes('当前进展'))
+  assert.ok(prompts[0].content[0].text.includes('待办 1 · 进行中 0 · 待验收 0'))
+  assert.ok(prompts[0].content[0].text.includes('最近派单：（无）'))
   assert.equal(flushed.length, 1)
   assert.equal(service.getProject('tech-radar').mainSessionId, result.sessionId)
+})
+
+test('dispatch brief includes recent dispatch lines when progress exists', async t => {
+  const { service, orchestrator, prompts } = await setup(t)
+  await service.createProject({
+    id: 'p1',
+    name: 'P1',
+    kind: 'agent',
+    adapter: 'dsh',
+    cwd: '/tmp/p1',
+    models: { planner: 'deepseek-account/deepseek-v4-pro' },
+  }, OWNER)
+  await service.createCard({ id: 'c1', projectId: 'p1', title: 'Card', requirement: 'Do it' }, OWNER)
+  await service.claimCard('c1', {
+    actor: { role: 'project-main', id: 'main-1' },
+    dispatchId: 'd-abc12345',
+  })
+
+  await orchestrator.dispatchCard('c1')
+  const text = prompts[0].content[0].text
+  assert.ok(text.includes('当前进展'))
+  assert.ok(text.includes('待办 0 · 进行中 1 · 待验收 0'))
+  assert.ok(text.includes('最近派单：'))
+  assert.ok(text.includes('d-abc123'))
+  assert.ok(text.includes('已领取'))
+  assert.ok(text.includes('2026-12-01 00:00'))
+})
+
+test('dispatch brief reads work and dispatches from the same post-ensure snapshot', async t => {
+  const { service, orchestrator, ctx, prompts } = await setup(t)
+  await service.createProject({
+    id: 'p1',
+    name: 'P1',
+    kind: 'agent',
+    adapter: 'dsh',
+    cwd: '/tmp/p1',
+    models: { planner: 'deepseek-account/deepseek-v4-pro' },
+  }, OWNER)
+  await service.createCard({ id: 'c1', projectId: 'p1', title: 'First', requirement: 'Do first' }, OWNER)
+  await service.createCard({ id: 'c2', projectId: 'p1', title: 'Second', requirement: 'Do second' }, OWNER)
+
+  // While ensureProjectMain is still running, claim the second card so the
+  // snapshot taken afterwards must feed both the work counts and the recent
+  // dispatch list (no stale pre-ensure project.work).
+  const originalSetEnabled = ctx.agentTeams.setEnabled
+  let hooked = false
+  ctx.agentTeams.setEnabled = async (agent, enabled) => {
+    await originalSetEnabled(agent, enabled)
+    if (!hooked) {
+      hooked = true
+      await service.claimCard('c2', {
+        actor: { role: 'project-main', id: 'main-hook' },
+        dispatchId: 'd-hook-1',
+      })
+    }
+  }
+
+  await orchestrator.dispatchCard('c1')
+  const text = prompts[0].content[0].text
+  assert.ok(text.includes('待办 1 · 进行中 1 · 待验收 0'))
+  assert.ok(!text.includes('待办 2 · 进行中 0 · 待验收 0'))
+  assert.ok(text.includes('d-hook-1'))
+  assert.ok(text.includes('已领取'))
 })
 
 test('ensureSupervisor creates a read-only v4-pro audit session', async t => {

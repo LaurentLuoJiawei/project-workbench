@@ -258,3 +258,21 @@ the live state remained intact:
 
 The only remaining external steps are pixel/click browser verification (browser
 bridge disconnected) and GitHub push (`gh` not authenticated).
+
+
+## v2 iteration + Codex Astra verification (2026-12-01)
+
+- Project/card/session archive UI and `session.archive` RPC delivered; cards can
+  return or archive, projects archive from the project row, owner main session
+  archive is best-effort on project archive.
+- Dispatch briefs now include a 当前进展 section; steward `/status` lists the
+  latest dispatches and running cards.
+- Review cards show task requirement, acceptance criteria, evidence paths/URLs,
+  dispatch info and a structured audit checklist; project tabs are draggable and
+  remember the last selected project.
+- Codex Astra smoke card `c_9a10e9c9` returned `OK` via `codex_astra`
+  (`gpt-6-astra`, `~/.local/bin/codex` 0.172.0). The earlier session
+  `session-bbeb44a7` confirmed the same CLI path; the previous provider failure
+  came from using `gpt-6.2-astra` and a stale fnm Codex 0.142.5.
+- The desktop profile `subagent-codex` PATH was corrected to `~/.local/bin`
+  (effective on the next DSH restart). Sol app-server still returns product-error.

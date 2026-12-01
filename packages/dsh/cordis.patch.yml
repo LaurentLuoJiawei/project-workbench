@@ -8,7 +8,7 @@
       name: '@deepseek-ai/dsh-subagent-codex'
       config:
         providerName: workbench-astra
-        model: gpt-6.2-astra
+        model: gpt-6-astra
         permissionMode: never
         env:
           PATH: /Users/luojiawei/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin
@@ -16,7 +16,7 @@
       name: '@deepseek-ai/dsh-subagent-codex'
       config:
         providerName: workbench-sol
-        model: gpt-6.2-sol
+        model: gpt-6.1-sol
         permissionMode: never
         env:
           PATH: /Users/luojiawei/.local/bin:/usr/bin:/bin:/usr/sbin:/sbin

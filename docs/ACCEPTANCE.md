@@ -18,7 +18,9 @@ Updated: 2026-12-01 (Phase 0 start)
   (`state.get`, project/card create, claim/report/accept/reject/return/cancel),
   and a minimal board UI (project tabs, four columns, create project/card,
   accept/reject, simulated claim/report, pause/resume). 5 RPC tests added.
-- [x] `npm test`: **77/77 passing** (protocol + core + RPC + orchestration + scheduler/monitor + steward/digest + resource guard + CLI validate + session persistence).
+- [x] `npm test`: **89/89 passing** (protocol + core + RPC + orchestration + scheduler/monitor + steward/digest + resource guard + CLI validate + session persistence).
+- [x] v2 iteration delivered: Project/Card/Session archive UI + `session.archive` RPC; dispatch brief progress section + `/status` recent dispatches; unified task/review details with audit checklist; draggable project tabs with remembered selection; claim TTL 30 minutes.
+- [x] Codex Astra live verification: `codex_astra` returned `OK` on smoke card `c_9a10e9c9`; provider uses `gpt-6-astra` + `~/.local/bin/codex` 0.172.0. Sol provider still returns product-error; v2 cards intentionally use Astra for plan/review.
 - [x] Agent presets registered and active: `preset-creation-steward`,
   `preset-creation-project-main`, `preset-creation-worker`.
 - [x] `workbench_ping` tool registered and called successfully
